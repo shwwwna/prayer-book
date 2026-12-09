@@ -85,7 +85,8 @@ const inRange = (n, a, b) => n >= a && n <= b;
 // Everything the calendar knows about one day.
 //   fast: 'fast' | 'fish' | 'meat' | 'free' | null
 //     fast  — a fast day
-//     fish  — Wednesday/Friday fast on a Great Feast: fish permitted
+//     fish  — a Great Feast on a Wednesday/Friday, or inside a fast period (Annunciation
+//             in Lent, Palm Sunday, Transfiguration, the Entry): fish permitted
 //     meat  — Cheese Week: fasting from meat only
 //     free  — a fast-free week: no Wednesday/Friday fast
 export function dayInfo(n, { eastertideFastFree = false } = {}) {
@@ -123,7 +124,9 @@ export function dayInfo(n, { eastertideFastFree = false } = {}) {
   if (off === 0) {
     fast = null;
   } else if (period) {
-    fast = 'fast';
+    const greatFeast = feasts.some((f) => f.great);
+    fast = greatFeast ? 'fish' : 'fast';
+    if (greatFeast) note = 'A Great Feast within a fast: fish is permitted.';
   } else if (single) {
     fast = 'fast';
   } else if (cheeseWeek) {
@@ -158,7 +161,7 @@ export function upcoming(n, count, opts) {
 }
 
 export function fastLabel(info) {
-  if (info.period) return info.period;
+  if (info.period) return info.fast === 'fish' ? `${info.period} · fish permitted` : info.period;
   if (info.single) return 'Fast day';
   switch (info.fast) {
     case 'fast': return 'Fast day';

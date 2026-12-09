@@ -1,33 +1,34 @@
 // Offline support: every file is cached on install and served from the cache.
-// After changing any file, bump VERSION so installed copies pick up the change.
+// VERSION and FILES are written by scripts/stamp-sw.mjs (npm run stamp): run it after
+// changing any file, before deploying, so installed copies pick up the change.
 
-const VERSION = '14';
+const VERSION = '71db01bf7f';
 const CACHE = `prayer-book-${VERSION}`;
 
 const FILES = [
   './',
-  './index.html',
-  './manifest.webmanifest',
   './css/style.css',
-  './js/app.js',
-  './js/render.js',
-  './js/store.js',
-  './js/calendar.js',
-  './js/orthocal.js',
-  './js/content/index.js',
-  './js/content/shared.js',
-  './js/content/daily.js',
-  './js/content/communion.js',
-  './js/content/occasions.js',
-  './js/content/saints.js',
-  './js/content/jump.js',
-  './js/content/hapgood.js',
   './fonts/AtkinsonHyperlegibleNext.woff2',
-  './icons/icon.svg',
+  './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png',
+  './icons/icon.svg',
+  './index.html',
+  './js/app.js',
+  './js/calendar.js',
+  './js/content/communion.js',
+  './js/content/daily.js',
+  './js/content/hapgood.js',
+  './js/content/index.js',
+  './js/content/jump.js',
+  './js/content/occasions.js',
+  './js/content/saints.js',
+  './js/content/shared.js',
+  './js/orthocal.js',
+  './js/render.js',
+  './js/store.js',
+  './manifest.webmanifest',
 ];
 
 self.addEventListener('install', (event) => {

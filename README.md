@@ -6,13 +6,13 @@ A personal, offline prayer app built from *The Ancient Faith Prayer Book* (compi
 
 ## What it does
 
-- **Today:** the date, any feast or fast, the office for the current hour, St. John Chrysostom's prayer for the hour, the prayer for the time of day from Hapgood's *Service Book*, the meal prayers, and the day's fasting rule, saints and readings from [orthocal.info](https://orthocal.info) (OCA, New Calendar). The saints and readings are the only part that needs a connection: they load once a day and are kept for offline use until midnight.
+- **Today:** the date, any feast or fast, the office for the current hour, St. John Chrysostom's prayer for the hour, the prayer for the time of day from Hapgood's *Service Book*, the meal prayers, and the day's fasting rule, saints and readings from [orthocal.info](https://orthocal.info) (OCA, New Calendar). The saints and readings are the only part that needs a connection: when you open Today online, the app also fetches the next seven days, so they keep working offline for about a week. If a load fails, it tries again when you're back online or return to the app.
 - **All 12 sections of the book.** Each daily office and both Communion prayer sections have two views. *My rule* shows only the prayers you've kept, plus whatever the season calls for. *Full text* shows the book as printed, with its red instructions.
 - **Seasons, New Calendar:**
   - From Pascha to its Leave-taking (Pascha + 38 days), "Christ is risen" replaces "O Heavenly King".
   - From Clean Monday to Holy Saturday, the Prayer of St. Ephrem is added.
 - **Names:** your patron saint and lists of the living, the departed and the sick. These fill the book's *(name)* blanks.
-- **Calendar:** feasts and fasts for any year, following the rules on page 168 of the book. Pascha and Latin Easter are calculated, not looked up in a table. A *Coming up* card counts down, in whole days, to the next three feasts and fast beginnings, and each fast period is drawn as one unbroken bar across the month.
+- **Calendar:** feasts and fasts for any year, following the rules on page 168 of the book, plus one common practice the book doesn't state: fish is permitted on a Great Feast that falls within a fast (the Annunciation in Lent, Palm Sunday, the Transfiguration, the Entry of the Mother of God). Pascha and Latin Easter are calculated, not looked up in a table. A *Coming up* card counts down, in whole days, to the next three feasts and fast beginnings, and each fast period is drawn as one unbroken bar across the month.
 - **Find a prayer:** on the Prayers tab, *Find* jumps straight to a prayer by **Time** (the four offices, the prayers added in Great Lent and the Paschal season, the 24 hourly prayers, mealtimes, with the current one marked), **Season** (today's feast or fast, which season it is, the calendar), **Church** (before and after Communion, Confession, the church door) or **Situation** (illness, travel, grief and so on). *Contents* is the book's own chapter list.
 - **Search, favourites, text size, and light/dark themes.**
 
@@ -28,18 +28,20 @@ python -m http.server 8123 --directory app
 
 Then open http://localhost:8123. The service worker needs `localhost` or HTTPS.
 
-## Deploy privately (Cloudflare Pages + Access)
+## Deploy privately (Cloudflare Workers + Access)
 
-1. Deploy the `app` folder:
+The site is a Cloudflare Worker that serves the `app` folder; `wrangler.jsonc` holds its name (`orthodoxpray`) and settings.
+
+1. Deploy:
    ```sh
    npx wrangler login
-   npx wrangler pages project create prayer-book --production-branch main
-   npx wrangler pages deploy app --project-name prayer-book
+   npm run deploy
    ```
-2. In the Cloudflare dashboard, go to **Zero Trust → Access → Applications → Add an application → Self-hosted**.
-   - Domain: `prayer-book.pages.dev`. Add `*.prayer-book.pages.dev` too, so preview deployments are private as well.
-   - Policy: **Allow**, with **Emails** set to your address. Use **One-time PIN** as the login method.
-3. Open `https://prayer-book.pages.dev` on your phone, sign in with the emailed PIN, then [install the app](#install-the-app).
+   `npm run deploy` stamps the service worker (see [Updating](#updating)) and then runs `npx wrangler deploy`. Wrangler prints the site's address, `https://orthodoxpray.<your-subdomain>.workers.dev`.
+2. Put Cloudflare Access in front of it. In the Cloudflare dashboard, open **Workers & Pages → orthodoxpray → Settings → Domains & Routes** and choose **Enable Cloudflare Access** for the `workers.dev` address and for **Preview URLs**, so previews are private as well. Then, under **Zero Trust → Access → Policies**, edit the policy that was created so it is **Allow** with **Emails** set to your address, and check that **One-time PIN** is switched on under **Settings → Authentication**. Cloudflare's own steps are at <https://developers.cloudflare.com/workers/configuration/cloudflare-access/>.
+3. Open the site on your phone, sign in with the emailed PIN, then [install the app](#install-the-app).
+
+If you deploy from Git with Workers Builds instead, set its build command to `npm run stamp`: it does not read a build step from `wrangler.jsonc`.
 
 Once installed, the app runs from its offline cache, so an expired Access session doesn't stop you praying. You'll only be asked to sign in again when it fetches an update.
 
@@ -74,7 +76,15 @@ To check it works offline, switch on airplane mode and open the app. It should l
 
 ## Updating
 
-The service worker serves every file from its cache. **After any change, raise `VERSION` in `app/sw.js`** and redeploy. Installed copies switch to the new version the next time they're opened online.
+The service worker serves every file from its cache. **After any change, run `npm run deploy`**, which runs `npm run stamp` first. The stamp writes a content-hash `VERSION` and the list of files to cache into `app/sw.js`, so there is nothing to bump or list by hand. Installed copies switch to the new version the next time they're opened online (the first open fetches it; the second shows it).
+
+## Tests
+
+```sh
+npm test
+```
+
+Needs Node 22 or later and has no dependencies. It checks Pascha and the fasting rules, that every `Find` entry and `go` link in the content points at something, that the orthocal cache behaves, and that `app/sw.js` is stamped for the current files. If that last test fails, run `npm run stamp`.
 
 ## Editing texts
 

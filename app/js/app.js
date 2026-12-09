@@ -37,7 +37,6 @@ function applyAppearance() {
 
 // ---------------------------------------------------------------- routing
 
-let navCount = 0;
 let editingSection = null;
 let calSelected = null;
 // Which Prayers page is showing; kept so Back from a prayer returns to the same place.
@@ -71,9 +70,17 @@ function route() {
   if (!(target === 's' && parts[2])) window.scrollTo(0, 0);
 }
 
-window.addEventListener('hashchange', () => { navCount++; route(); });
+// How many in-app steps deep this history entry is, kept in history.state so Back and
+// Forward (and a reload) see the right number. The Back button goes back only if there
+// is an earlier in-app page; otherwise it goes to the page's parent.
+let depth = history.state?.depth ?? 0;
+history.replaceState({ depth }, '');
+window.addEventListener('hashchange', () => {
+  if (history.state?.depth == null) { depth++; history.replaceState({ depth }, ''); } else depth = history.state.depth;
+  route();
+});
 backBtn.addEventListener('click', () => {
-  if (navCount > 0) history.back();
+  if (depth > 0) history.back();
   else location.hash = backBtn.dataset.parent;
 });
 
@@ -139,14 +146,36 @@ function viewToday() {
     ${favouritesHtml()}
   `;
 
-  if (!day) {
-    orthocal.fetchDay(now)
-      .then((d) => saintsReadingsHtml(d, now), () => '<p class="muted">Saints and readings need a connection. Open Today again when you’re online.</p>')
-      .then((html) => {
-        const body = document.getElementById('sr-body');
-        if (body) body.innerHTML = html;
-      });
-  }
+  todayShown = todayKey(now);
+  (day ? Promise.resolve() : loadSaints(now)).then(() => orthocal.prefetchAhead(now));
+}
+
+// What Today's content depends on: the date and the hour. Today is only redrawn when it changes.
+const todayKey = (now) => `${cal.fromDate(now)}:${now.getHours()}`;
+let todayShown = null;
+let loadingSaints = false;
+
+// Fill the Saints and readings card. A failure is marked on the card so a retry can find it.
+function loadSaints(now) {
+  loadingSaints = true;
+  return orthocal.fetchDay(now)
+    .then((d) => saintsReadingsHtml(d, now), () => null)
+    .then((html) => {
+      loadingSaints = false;
+      const body = document.getElementById('sr-body');
+      if (!body) return;
+      if (html) {
+        delete body.dataset.failed;
+        body.innerHTML = html;
+      } else {
+        body.dataset.failed = '';
+        body.innerHTML = '<p class="muted">Saints and readings need a connection. They’ll load when you’re back online.</p>';
+      }
+    });
+}
+
+function retrySaints() {
+  if (!loadingSaints && document.querySelector('#sr-body[data-failed]')) loadSaints(new Date());
 }
 
 function saintsReadingsHtml(day, now) {
@@ -507,7 +536,7 @@ function viewSearch(q) {
     clearTimeout(timer);
     timer = setTimeout(() => {
       results.innerHTML = searchResults(input.value);
-      history.replaceState(null, '', input.value ? `#/search?q=${encodeURIComponent(input.value)}` : '#/search');
+      history.replaceState(history.state, '', input.value ? `#/search?q=${encodeURIComponent(input.value)}` : '#/search');
     }, 120);
   });
   if (!q) input.focus();
@@ -608,7 +637,7 @@ function viewCalendar(params) {
         <dt>Wednesdays and Fridays</dt><dd>Except Christmastide (<span class="nb">Dec 25–Jan 4</span>), the week after the Publican and the Pharisee, <span class="nb">${state.eastertideFastFree ? 'all of Eastertide' : 'Renewal Week'}</span>, and Trinity Week</dd>
         <dt>Meat only</dt><dd>Cheese Week, the week before Great Lent</dd>
       </dl>
-      <p class="fine">Fish is permitted on Wednesdays and Fridays that fall on one of the Great Feasts, except the Exaltation of the Cross. The book does not give more detailed fasting rules; follow the guidance of your spiritual father.</p>
+      <p class="fine">Fish is permitted on Wednesdays and Fridays that fall on one of the Great Feasts, except the Exaltation of the Cross. Following common practice, this calendar also permits fish on a Great Feast that falls within a fast (the Annunciation in Lent, Palm Sunday, the Transfiguration, the Entry of the Mother of God); the book does not say so. It gives no more detailed fasting rules; follow the guidance of your spiritual father.</p>
     </section>
 
     <section class="cal-section">
@@ -773,12 +802,16 @@ applyAppearance();
 route();
 
 // Keep "Now" and the calendar countdown current when the app comes back to the foreground.
+// Today is left alone unless the date or hour has changed, so an open reading stays open.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  if (!location.hash.slice(2)) viewToday();
+  if (!location.hash.slice(2)) {
+    if (todayKey(new Date()) !== todayShown) viewToday(); else retrySaints();
+  }
   const up = document.getElementById('upcoming');
   if (up) up.innerHTML = upcomingHtml();
 });
+window.addEventListener('online', retrySaints);
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
