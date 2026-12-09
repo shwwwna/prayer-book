@@ -13,6 +13,7 @@ A personal, offline prayer app built from *The Ancient Faith Prayer Book* (compi
   - From Clean Monday to Holy Saturday, the Prayer of St. Ephrem is added.
 - **Names:** your patron saint and lists of the living, the departed and the sick. These fill the book's *(name)* blanks.
 - **Calendar:** feasts and fasts for any year, following the rules on page 168 of the book. Pascha and Latin Easter are calculated, not looked up in a table.
+- **Find a prayer:** on the Prayers tab, *Find* jumps straight to a prayer by **Time** (the four offices, the 24 hourly prayers, mealtimes, with the current one marked), **Season** (today's feast or fast, Great Lent, the Paschal season), **Church** (before and after Communion, Confession, the church door) or **Situation** (illness, travel, grief and so on). *Contents* is the book's own chapter list.
 - **Search, favourites, text size, and light/dark themes.**
 
 Everything you enter is stored in the browser's `localStorage` on that device only.
@@ -52,13 +53,15 @@ The service worker serves every file from its cache. **After any change, raise `
 
 Texts live in `app/js/content/`. Prayers used in several places (Trisagion, Psalm 50, Creed and so on) are defined once in `shared.js`.
 
+The *Find* lists (situations, church life, seasonal prayers) are editorial choices, not the book's structure. They live in `jump.js` as `'section/prayer'` references; an entry that names nothing is skipped with a warning in the browser console.
+
 Markup used in the texts:
 
 | Markup | Meaning |
 | --- | --- |
 | `§` | Drop-cap initial at the start of a paragraph |
-| `^…^` | Small-caps opening words |
-| `*…*` | Italic |
+| `^…^` | Opening words (semi-bold) |
+| `*…*` | Emphasis (semi-bold) |
 | `{living\|names of the living}` | Filled from a Names list |
 
 Units with an `id` can be switched on and off in *My rule*. Units without one are red instructions, which show only in *Full text*.

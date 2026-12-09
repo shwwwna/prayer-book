@@ -1,4 +1,5 @@
-import { sections, byId, plainText } from './content/index.js';
+import { sections, byId, plainText, hourLabel } from './content/index.js';
+import { hourPrayers, lent, pascha, church, situations } from './content/jump.js';
 import { renderBlocks, inline, smart, esc } from './render.js';
 import { state, save, isExcluded, setIncluded, isFavourite, toggleFavourite } from './store.js';
 import * as cal from './calendar.js';
@@ -36,6 +37,8 @@ function applyAppearance() {
 let navCount = 0;
 let editingSection = null;
 let calSelected = null;
+// Which Prayers page is showing; kept so Back from a prayer returns to the same place.
+const prayersView = { tab: 'find', find: 'time', situation: null };
 
 function setChrome(tab, title, back) {
   document.querySelectorAll('.tabs a').forEach((a) => {
@@ -138,17 +141,134 @@ function favouritesHtml() {
 
 function viewContents() {
   setChrome('prayers', 'Prayers');
+  const finding = prayersView.tab === 'find';
   main.innerHTML = `
-    <h1 class="cartouche">Contents</h1>
+    <h1 class="cartouche">${finding ? 'Find a Prayer' : 'Contents'}</h1>
+    <div class="switch"><div class="seg" role="group" aria-label="Prayers">
+      <button type="button" data-ptab="contents" aria-pressed="${!finding}">Contents</button>
+      <button type="button" data-ptab="find" aria-pressed="${finding}">Find</button>
+    </div></div>
+    ${finding ? findHtml() : contentsHtml()}`;
+}
+
+function contentsHtml() {
+  return `
     ${favouritesHtml()}
     <ol class="toc">
       ${sections.map((s) => `
         <li><a href="#/s/${s.id}"><span class="toc-n">${s.n || ''}</span><span class="toc-t${s.n ? '' : ' it'}">${esc(s.title)}</span><span class="toc-p">${s.page}</span></a></li>`).join('')}
       <li><a href="#/calendar"><span class="toc-n"></span><span class="toc-t it">Calendar of Great Feasts and Fasts</span><span class="toc-p">168</span></a></li>
     </ol>
-    <p class="fine">Page numbers refer to the printed book.</p>
-  `;
+    <p class="fine">Page numbers refer to the printed book.</p>`;
 }
+
+// ---------------------------------------------------------------- find
+
+const FIND_VIEWS = [['time', 'Time'], ['season', 'Season'], ['church', 'Church'], ['situation', 'Situation']];
+
+// 'section/prayer', 'section', or ['section/prayer', 'label'] → a link, or null if it names nothing.
+function resolveRef(entry) {
+  const [key, label] = Array.isArray(entry) ? entry : [entry];
+  const [sid, uid] = key.split('/');
+  const s = byId[sid];
+  const u = s && uid && s.units.find((x) => x.id === uid);
+  if (!s || (uid && !u)) { console.warn(`Find: no such prayer "${key}"`); return null; }
+  if (!uid) return { key, href: `#/s/${sid}`, title: label || s.title, where: `p. ${s.page}` };
+  return { key, href: `#/s/${sid}/${uid}`, title: label || u.title || excerpt(u), where: s.short || s.title };
+}
+
+// opts.where: show the chapter name beside each prayer (default true). opts.now: key to highlight.
+function jumpList(entries, { where = true, now } = {}) {
+  const items = entries.map(resolveRef).filter(Boolean);
+  return `<ul class="jl">${items.map((r) => `
+    <li><a href="${r.href}"${r.key === now ? ' class="is-now"' : ''}><span class="jl-t">${inline(r.title)}</span>${where ? `<span class="jl-s">${inline(r.where)}</span>` : ''}</a></li>`).join('')}</ul>`;
+}
+
+// The hours an office covers, taken from officeFor so the two cannot disagree.
+function officeRange(id) {
+  const hours = Array.from({ length: 24 }, (_, h) => h);
+  const start = hours.find((h) => officeFor(h) === id && officeFor((h + 23) % 24) !== id);
+  const end = hours.find((h) => officeFor(h) !== id && officeFor((h + 23) % 24) === id);
+  const short = (h) => hourLabel(h).replace(':00', '');
+  return `${short(start)} – ${short(end)}`;
+}
+
+function timeHtml() {
+  const h = new Date().getHours();
+  const nowOffice = officeFor(h);
+  const meals = byId.meals.units.filter((u) => u.id).map((u) => `meals/${u.id}`);
+  const mealNow = `meals/${mealFor(h).id}`;
+  return `
+    <h2 class="label">Daily prayers</h2>
+    <ul class="jl">${OFFICES.map((id) => `
+      <li><a href="#/s/${id}"${id === nowOffice ? ' class="is-now"' : ''}><span class="jl-t">${esc(byId[id].title)}${id === nowOffice ? ' · now' : ''}</span><span class="jl-s once">${officeRange(id)}</span></a></li>`).join('')}
+    </ul>
+    <h2 class="label">St. John Chrysostom, hour by hour</h2>
+    <div class="hours">${Array.from({ length: 24 }, (_, x) => `<a href="#/s/saints/hour-${x}"${x === h ? ' class="is-now"' : ''} aria-label="${hourLabel(x)}">${x % 12 || 12}${x < 12 ? 'a' : 'p'}</a>`).join('')}</div>
+    <h2 class="label">A prayer for a particular hour</h2>
+    <div class="pills">${hourPrayers.map(resolveRef).filter(Boolean).map((r) => `<a href="${r.href}">${esc(r.title)}</a>`).join('')}</div>
+    <h2 class="label">Before meals</h2>
+    ${jumpList(meals.filter((k) => !k.startsWith('meals/after')), { where: false, now: mealNow })}
+    <h2 class="label">After meals</h2>
+    ${jumpList(meals.filter((k) => k.startsWith('meals/after')), { where: false })}`;
+}
+
+function seasonHtml() {
+  const n = cal.fromDate(new Date());
+  const { season } = cal.dayInfo(n, calOpts());
+  const inSeason = (on) => (on ? ' · now' : '');
+  return `
+    <div class="day-detail">${dayDetailHtml(n)}</div>
+    <h2 class="label">Great Lent and Holy Week${inSeason(season.lent)}</h2>
+    ${jumpList(lent)}
+    <h2 class="label">The Paschal season${inSeason(season.pascha)}</h2>
+    ${jumpList(pascha)}
+    <ul class="jl"><li><a href="#/calendar"><span class="jl-t">Calendar of Great Feasts and Fasts</span><span class="jl-s">p. 168</span></a></li></ul>`;
+}
+
+function churchHtml() {
+  return church.map(([label, entries]) => `<h2 class="label">${esc(label)}</h2>${jumpList(entries)}`).join('');
+}
+
+// Two chips per row; the open situation's prayers appear straight under its row.
+function situationHtml() {
+  const open = prayersView.situation;
+  const cells = situations.map(([label, entries], i) => {
+    const count = entries.map(resolveRef).filter(Boolean).length;
+    const chip = `<button type="button" class="chip" data-sit="${i}" aria-expanded="${open === i}" aria-controls="sit-panel"><span>${esc(label)}</span><small>${count} ${count === 1 ? 'prayer' : 'prayers'}</small></button>`;
+    const endOfRow = i % 2 === 1 || i === situations.length - 1;
+    const panelHere = open !== null && Math.floor(open / 2) === Math.floor(i / 2) && endOfRow;
+    return chip + (panelHere ? `<div class="sit-panel" id="sit-panel"><h2 class="label">${esc(situations[open][0])}</h2>${jumpList(situations[open][1])}</div>` : '');
+  });
+  return `<div class="sit-grid">${cells.join('')}</div>`;
+}
+
+function findHtml() {
+  const view = prayersView.find;
+  const body = { time: timeHtml, season: seasonHtml, church: churchHtml, situation: situationHtml }[view]();
+  return `
+    <nav class="find-nav" aria-label="Find by">
+      ${FIND_VIEWS.map(([id, label]) => `<button type="button" data-pview="${id}" aria-pressed="${view === id}">${label}</button>`).join('')}
+    </nav>
+    ${body}`;
+}
+
+main.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-ptab], [data-pview], [data-sit]');
+  if (!t) return;
+  const y = window.scrollY;
+  let sel;
+  if (t.dataset.ptab) { prayersView.tab = t.dataset.ptab; sel = `[data-ptab="${t.dataset.ptab}"]`; }
+  if (t.dataset.pview) { prayersView.find = t.dataset.pview; sel = `[data-pview="${t.dataset.pview}"]`; }
+  if (t.dataset.sit) {
+    const i = Number(t.dataset.sit);
+    prayersView.situation = prayersView.situation === i ? null : i;
+    sel = `[data-sit="${i}"]`;
+  }
+  viewContents();
+  window.scrollTo(0, y);
+  main.querySelector(sel).focus({ preventScroll: true });
+});
 
 // ---------------------------------------------------------------- sections
 
