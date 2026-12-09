@@ -14,6 +14,7 @@ A personal, offline prayer app built from *The Ancient Faith Prayer Book* (compi
 - **Names:** your patron saint and lists of the living, the departed and the sick. These fill the book's *(name)* blanks.
 - **Calendar:** feasts and fasts for any year, following the rules on page 168 of the book. Pascha and Latin Easter are calculated, not looked up in a table. A *Coming up* card counts down, in whole days, to the next three feasts and fast beginnings, and each fast period is drawn as one unbroken bar across the month.
 - **Find a prayer:** on the Prayers tab, *Find* jumps straight to a prayer by **Time** (the four offices, the prayers added in Great Lent and the Paschal season, the 24 hourly prayers, mealtimes, with the current one marked), **Season** (today's feast or fast, which season it is, the calendar), **Church** (before and after Communion, Confession, the church door) or **Situation** (illness, travel, grief and so on). *Contents* is the book's own chapter list.
+- **Listen:** three episodes of the *Orthodox Christian Reads* podcast play in an embedded Spotify player. Morning Prayers shows on Today from 4 a.m. to noon, Evening Prayers from 5 p.m. to 4 a.m., and Small Compline from 9 p.m. to 4 a.m. Each episode is also folded under *Listen* at the top of its chapter (Morning, Early Evening, Late Evening), and Prayers › Find › *Listen* lists them all. The player loads only when you tap **Play**, so nothing is fetched from Spotify until then, and it needs a connection.
 - **Search, favourites, text size, and light/dark themes.**
 
 Everything you enter is stored in the browser's `localStorage` on that device only.
@@ -81,6 +82,8 @@ The service worker serves every file from its cache. **After any change, raise `
 Texts live in `app/js/content/`. Prayers used in several places (Trisagion, Psalm 50, Creed and so on) are defined once in `shared.js`.
 
 `hapgood.js` is not from the book. It holds six prayers from Isabel Hapgood's *Service Book of the Holy Orthodox-Catholic Apostolic Church* (1906, public domain): the First, Third, Sixth and Ninth Hours, Vespers and Compline. Today shows one at a time, in three-hour blocks from 6 a.m., with Compline from 9 p.m. to 6 a.m. These times are separate from the book's four offices, so the two cards on Today don't always change together.
+
+`podcast.js` is not from the book either. It lists the podcast episodes: each has its Spotify episode id, the chapters it is linked from and the hours it shows on Today. To add an episode, paste the id from its link (`open.spotify.com/episode/<id>`). The readings use other translations, so the app still shows the book's text.
 
 The *Find* lists (situations, church life, seasonal prayers) are editorial choices, not the book's structure. They live in `jump.js` as `'section/prayer'` references; an entry that names nothing is skipped with a warning in the browser console.
 

@@ -1,6 +1,7 @@
 import { sections, byId, plainText, hourLabel } from './content/index.js';
 import { hourPrayers, seasonal, church, situations } from './content/jump.js';
 import { hapgood } from './content/hapgood.js';
+import { show, episodes } from './content/podcast.js';
 import { renderBlocks, inline, smart, esc } from './render.js';
 import { state, save, isExcluded, setIncluded, isFavourite, toggleFavourite } from './store.js';
 import * as cal from './calendar.js';
@@ -15,7 +16,10 @@ const DAY_MS = 86400000;
 
 // Office for the hour: morning 4–12, afternoon 12–17, early evening 17–21, late evening 21–4.
 const officeFor = (h) => (h >= 4 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'afternoon' : h >= 17 && h < 21 ? 'vespers' : 'compline');
-const hapgoodFor = (h) => hapgood.find(({ from, to }) => (from < to ? h >= from && h < to : h >= from || h < to));
+// True if hour h falls in [from, to); the range may wrap past midnight.
+const inHours = (h, from, to) => (from < to ? h >= from && h < to : h >= from || h < to);
+const hapgoodFor = (h) => hapgood.find(({ from, to }) => inHours(h, from, to));
+const episodesFor = (h) => episodes.filter((e) => e.from !== undefined && inHours(h, e.from, e.to));
 const mealFor = (h) => (h < 11 ? { id: 'before-breakfast', label: 'Breakfast' } : h < 16 ? { id: 'before-midday', label: 'Midday meal' } : { id: 'before-evening', label: 'Evening meal' });
 
 const fmtDay = (n, opts) => new Date(n * DAY_MS).toLocaleDateString(undefined, { timeZone: 'UTC', ...opts });
@@ -89,6 +93,7 @@ function viewToday() {
   const meal = mealFor(h);
   const hour = byId.saints.units.find((u) => u.id === `hour-${h}`);
   const service = hapgoodFor(h);
+  const listening = episodesFor(h);
   const day = orthocal.cachedDay(now);
 
   const feasts = info.feasts.map((f) => `<p class="feast${f.great ? ' great' : ''}">${esc(f.name)}</p>`).join('');
@@ -111,6 +116,11 @@ function viewToday() {
       <span class="card-title">${esc(office.title)}</span>
       <span class="card-sub">${office.sub ? `${esc(office.sub)} · ` : ''}your rule</span>
     </a>
+
+    ${listening.length ? `<section class="card listen-card" aria-label="Listen">
+      <p class="eyebrow">Listen · ${esc(show.title)}</p>
+      ${listening.map((ep) => listenHtml(ep)).join('')}
+    </section>` : ''}
 
     <section class="card hour" aria-labelledby="hour-h">
       <p class="eyebrow">This hour · St. John Chrysostom</p>
@@ -169,6 +179,59 @@ function favouritesHtml() {
   return `<section class="favs" aria-labelledby="fav-h"><h2 id="fav-h" class="label">Favourites</h2><ul class="fav-list">${items}</ul></section>`;
 }
 
+// ---------------------------------------------------------------- listen
+
+function spotifyUrl(ep) {
+  if (ep.spotify) return `https://open.spotify.com/episode/${ep.spotify}`;
+  if (show.spotify) return `https://open.spotify.com/show/${show.spotify}`;
+  return `https://open.spotify.com/search/${encodeURIComponent(`${show.title} ${ep.title}`)}`;
+}
+
+// One episode: title, a Play button that loads the Spotify player (only once tapped,
+// so nothing loads from Spotify until then), and links out. opts.read adds links to
+// the chapters it goes with; opts.now marks it as the current one.
+function listenHtml(ep, { read = false, now = false } = {}) {
+  const chapters = read ? ep.offices.map((id) => byId[id]).filter(Boolean) : [];
+  return `
+    <div class="listen${now ? ' is-now' : ''}" id="ep-${ep.id}">
+      <p class="listen-t">${esc(ep.title)}${now ? ' · now' : ''}</p>
+      ${ep.note ? `<p class="listen-s">${esc(ep.note)}</p>` : ''}
+      <div class="player" data-player>
+        ${ep.spotify ? `<button type="button" class="btn primary play" data-play="${esc(ep.spotify)}" data-title="${esc(ep.title)}">Play</button>` : ''}
+      </div>
+      <div class="pills">
+        <a href="${spotifyUrl(ep)}" target="_blank" rel="noopener">Open in Spotify</a>
+        <a href="${show.podcastAddict}" target="_blank" rel="noopener">Podcast Addict</a>
+      </div>
+      ${chapters.length ? `<p class="listen-read">Read along: ${chapters.map((s) => `<a href="#/s/${s.id}">${esc(s.title)}</a>`).join(', ')}</p>` : ''}
+    </div>`;
+}
+
+function listenViewHtml() {
+  const h = new Date().getHours();
+  const current = episodesFor(h);
+  return `
+    <h2 class="label">${esc(show.title)}</h2>
+    <p class="fine">Audio readings from the podcast, in other translations than the book’s. They play from Spotify and need a connection.</p>
+    <div class="listen-list">${episodes.map((ep) => listenHtml(ep, { read: true, now: current.includes(ep) })).join('')}</div>
+    <div class="pills">
+      <a href="${show.spotify ? `https://open.spotify.com/show/${show.spotify}` : `https://open.spotify.com/search/${encodeURIComponent(show.title)}`}" target="_blank" rel="noopener">All episodes on Spotify</a>
+      <a href="${show.podcastAddict}" target="_blank" rel="noopener">All episodes on Podcast Addict</a>
+    </div>`;
+}
+
+// Play: swap the button for Spotify's player. Offline, say so instead.
+main.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-play]');
+  if (!btn) return;
+  const box = btn.closest('[data-player]');
+  if (!navigator.onLine) {
+    box.innerHTML = '<p class="muted">The player needs a connection. Try again when you’re online.</p>';
+    return;
+  }
+  box.innerHTML = `<iframe class="spotify" title="Spotify player: ${esc(btn.dataset.title)}" src="https://open.spotify.com/embed/episode/${encodeURIComponent(btn.dataset.play)}?utm_source=generator" height="152" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe>`;
+});
+
 // ---------------------------------------------------------------- contents
 
 function viewContents() {
@@ -196,7 +259,7 @@ function contentsHtml() {
 
 // ---------------------------------------------------------------- find
 
-const FIND_VIEWS = [['time', 'Time'], ['season', 'Season'], ['church', 'Church'], ['situation', 'Situation']];
+const FIND_VIEWS = [['time', 'Time'], ['season', 'Season'], ['church', 'Church'], ['situation', 'Situation'], ['listen', 'Listen']];
 
 // 'section/prayer', 'section', or ['section/prayer', 'label'] → a link, or null if it names nothing.
 function resolveRef(entry) {
@@ -293,7 +356,7 @@ function situationHtml() {
 
 function findHtml() {
   const view = prayersView.find;
-  const body = { time: timeHtml, season: seasonHtml, church: churchHtml, situation: situationHtml }[view]();
+  const body = { time: timeHtml, season: seasonHtml, church: churchHtml, situation: situationHtml, listen: listenViewHtml }[view]();
   return `
     <nav class="find-nav" aria-label="Find by">
       ${FIND_VIEWS.map(([id, label]) => `<button type="button" data-pview="${id}" aria-pressed="${view === id}">${label}</button>`).join('')}
@@ -366,6 +429,13 @@ function unitHtml(s, u, ctx) {
     </section>`;
 }
 
+// The podcast episodes that go with a chapter, folded so the text stays first.
+function sectionListenHtml(s) {
+  const eps = episodes.filter((ep) => ep.offices.includes(s.id));
+  if (!eps.length) return '';
+  return `<details class="jump listen-jump"><summary>Listen · ${esc(show.title)}</summary>${eps.map((ep) => listenHtml(ep)).join('')}</details>`;
+}
+
 function viewSection(id, unitId) {
   const s = byId[id];
   if (!s) { location.hash = '#/prayers'; return; }
@@ -409,6 +479,7 @@ function viewSection(id, unitId) {
         ${s.sub ? `<p class="sub">(${esc(s.sub)})</p>` : ''}
       </header>
       ${toolbar}
+      ${sectionListenHtml(s)}
       ${jump}
       ${s.units.map((u) => unitHtml(s, u, ctx)).join('')}
       <nav class="pager" aria-label="Sections">
@@ -775,7 +846,8 @@ route();
 // Keep "Now" and the calendar countdown current when the app comes back to the foreground.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
-  if (!location.hash.slice(2)) viewToday();
+  // Re-drawing Today would remove a Spotify player that is playing, so leave it alone then.
+  if (!location.hash.slice(2) && !main.querySelector('iframe.spotify')) viewToday();
   const up = document.getElementById('upcoming');
   if (up) up.innerHTML = upcomingHtml();
 });

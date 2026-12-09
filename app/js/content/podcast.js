@@ -1,0 +1,43 @@
+// Episodes of the Orthodox Christian Reads podcast, shown as Spotify players.
+// Not from the book: these are audio readings in other translations, so the
+// text on screen stays the book's.
+//
+// To turn on a player, paste the 22-character id from the episode's Spotify
+// link (open.spotify.com/episode/<id>) into `spotify`. Until then the episode
+// shows links that open Spotify and Podcast Addict instead.
+//
+// `offices`: the chapters the episode is linked from (ids as in index.js).
+// `from`/`to`: the hours it shows on Today, on a 24-hour clock; it may wrap
+// past midnight. Episodes whose hours overlap all show. Leave both out for an
+// episode that isn't tied to a time: it is still listed in Prayers > Find > Listen.
+// To add an episode, copy an entry and give it a new `id`.
+
+export const show = {
+  title: 'Orthodox Christian Reads',
+  spotify: '', // id from open.spotify.com/show/<id>
+  podcastAddict: 'https://podcastaddict.com/podcast/orthodox-christian-reads/4305667',
+};
+
+export const episodes = [
+  {
+    id: 'morning',
+    title: 'Orthodox Christian Morning Prayers',
+    spotify: '09vTYYGvypi7uaPfm6SJTC',
+    offices: ['morning'],
+    from: 4, to: 12,
+  },
+  {
+    id: 'evening',
+    title: 'Orthodox Christian Evening Prayers',
+    spotify: '4NJTsrqR2cuy9mC99HJvWW',
+    offices: ['vespers', 'compline'],
+    from: 17, to: 4,
+  },
+  {
+    id: 'compline',
+    title: 'Small Compline',
+    spotify: '73HqI2QD4aIU3hLJOhlPll',
+    offices: ['compline'],
+    from: 21, to: 4,
+  },
+];

@@ -1,7 +1,7 @@
 // Offline support: every file is cached on install and served from the cache.
 // After changing any file, bump VERSION so installed copies pick up the change.
 
-const VERSION = '14';
+const VERSION = '15';
 const CACHE = `prayer-book-${VERSION}`;
 
 const FILES = [
@@ -22,6 +22,7 @@ const FILES = [
   './js/content/saints.js',
   './js/content/jump.js',
   './js/content/hapgood.js',
+  './js/content/podcast.js',
   './fonts/AtkinsonHyperlegibleNext.woff2',
   './icons/icon.svg',
   './icons/icon-192.png',
