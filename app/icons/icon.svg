@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<rect width="100" height="100" rx="22" fill="#f7f1e6"/>
+<g fill="#b0141d" transform="translate(50 50) scale(.84) translate(-50 -50)">
+<path id="a" d="M45.0 46.0 L36.0 9.0 L37.4 9.9 L38.8 10.6 L40.2 11.3 L41.6 11.9 L43.0 12.4 L44.4 12.8 L45.8 13.1 L47.2 13.3 L48.6 13.5 L50.0 13.5 L51.4 13.5 L52.8 13.3 L54.2 13.1 L55.6 12.8 L57.0 12.4 L58.4 11.9 L59.8 11.3 L61.2 10.6 L62.6 9.9 L64.0 9.0 L55.0 46.0 Z"/>
+<use href="#a" transform="rotate(90 50 50)"/><use href="#a" transform="rotate(180 50 50)"/><use href="#a" transform="rotate(270 50 50)"/>
+<rect x="44" y="44" width="12" height="12"/>
+</g>
+</svg>
