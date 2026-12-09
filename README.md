@@ -6,14 +6,14 @@ A personal, offline prayer app built from *The Ancient Faith Prayer Book* (compi
 
 ## What it does
 
-- **Today:** the date, any feast or fast, the office for the current hour, St. John Chrysostom's prayer for the hour, and the meal prayers.
+- **Today:** the date, any feast or fast, the office for the current hour, St. John Chrysostom's prayer for the hour, the prayer for the time of day from Hapgood's *Service Book*, the meal prayers, and the day's fasting rule, saints and readings from [orthocal.info](https://orthocal.info) (OCA, New Calendar). The saints and readings are the only part that needs a connection: they load once a day and are kept for offline use until midnight.
 - **All 12 sections of the book.** Each daily office and both Communion prayer sections have two views. *My rule* shows only the prayers you've kept, plus whatever the season calls for. *Full text* shows the book as printed, with its red instructions.
 - **Seasons, New Calendar:**
   - From Pascha to its Leave-taking (Pascha + 38 days), "Christ is risen" replaces "O Heavenly King".
   - From Clean Monday to Holy Saturday, the Prayer of St. Ephrem is added.
 - **Names:** your patron saint and lists of the living, the departed and the sick. These fill the book's *(name)* blanks.
-- **Calendar:** feasts and fasts for any year, following the rules on page 168 of the book. Pascha and Latin Easter are calculated, not looked up in a table.
-- **Find a prayer:** on the Prayers tab, *Find* jumps straight to a prayer by **Time** (the four offices, the 24 hourly prayers, mealtimes, with the current one marked), **Season** (today's feast or fast, Great Lent, the Paschal season), **Church** (before and after Communion, Confession, the church door) or **Situation** (illness, travel, grief and so on). *Contents* is the book's own chapter list.
+- **Calendar:** feasts and fasts for any year, following the rules on page 168 of the book. Pascha and Latin Easter are calculated, not looked up in a table. A *Coming up* card counts down, in whole days, to the next three feasts and fast beginnings, and each fast period is drawn as one unbroken bar across the month.
+- **Find a prayer:** on the Prayers tab, *Find* jumps straight to a prayer by **Time** (the four offices, the prayers added in Great Lent and the Paschal season, the 24 hourly prayers, mealtimes, with the current one marked), **Season** (today's feast or fast, which season it is, the calendar), **Church** (before and after Communion, Confession, the church door) or **Situation** (illness, travel, grief and so on). *Contents* is the book's own chapter list.
 - **Search, favourites, text size, and light/dark themes.**
 
 Everything you enter is stored in the browser's `localStorage` on that device only.
@@ -39,11 +39,38 @@ Then open http://localhost:8123. The service worker needs `localhost` or HTTPS.
 2. In the Cloudflare dashboard, go to **Zero Trust → Access → Applications → Add an application → Self-hosted**.
    - Domain: `prayer-book.pages.dev`. Add `*.prayer-book.pages.dev` too, so preview deployments are private as well.
    - Policy: **Allow**, with **Emails** set to your address. Use **One-time PIN** as the login method.
-3. On your phone, open `https://prayer-book.pages.dev`, sign in with the emailed PIN, then choose **Add to Home Screen**.
+3. Open `https://prayer-book.pages.dev` on your phone, sign in with the emailed PIN, then [install the app](#install-the-app).
 
 Once installed, the app runs from its offline cache, so an expired Access session doesn't stop you praying. You'll only be asked to sign in again when it fetches an update.
 
 `index.html` loads the manifest with `crossorigin="use-credentials"`. Don't remove that: without it, the browser can't read the manifest behind Access, and the app won't install.
+
+## Install the app
+
+Installing puts Prayer Book on your home screen, opens it full-screen without browser controls, and keeps it available offline.
+
+**Before you start:** open the site once while online and wait for it to finish loading. That first visit saves every page to the device. If you're using the private deployment, sign in first.
+
+**iPhone or iPad (Safari)**
+
+1. Open the site in Safari.
+2. Tap the **Share** button.
+3. Choose **Add to Home Screen**, then tap **Add**.
+
+**Android (Chrome)**
+
+1. Open the site in Chrome.
+2. Tap the **⋮** menu.
+3. Choose **Install app** (on some versions, **Add to Home screen**), then tap **Install**.
+
+**Computer (Chrome or Edge)**
+
+1. Open the site.
+2. Click the install icon at the right end of the address bar. If there isn't one, open the browser menu and choose **Install Prayer Book** (Chrome: *Cast, save and share → Install page as app*).
+
+After installing, open Prayer Book from its icon and add your names there. Your names and settings are saved on the device, and a browser tab and the installed app may not share them.
+
+To check it works offline, switch on airplane mode and open the app. It should load as normal.
 
 ## Updating
 
@@ -52,6 +79,8 @@ The service worker serves every file from its cache. **After any change, raise `
 ## Editing texts
 
 Texts live in `app/js/content/`. Prayers used in several places (Trisagion, Psalm 50, Creed and so on) are defined once in `shared.js`.
+
+`hapgood.js` is not from the book. It holds six prayers from Isabel Hapgood's *Service Book of the Holy Orthodox-Catholic Apostolic Church* (1906, public domain): the First, Third, Sixth and Ninth Hours, Vespers and Compline. Today shows one at a time, in three-hour blocks from 6 a.m., with Compline from 9 p.m. to 6 a.m. These times are separate from the book's four offices, so the two cards on Today don't always change together.
 
 The *Find* lists (situations, church life, seasonal prayers) are editorial choices, not the book's structure. They live in `jump.js` as `'section/prayer'` references; an entry that names nothing is skipped with a warning in the browser console.
 

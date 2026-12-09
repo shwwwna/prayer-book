@@ -1,8 +1,10 @@
 import { sections, byId, plainText, hourLabel } from './content/index.js';
-import { hourPrayers, lent, pascha, church, situations } from './content/jump.js';
+import { hourPrayers, seasonal, church, situations } from './content/jump.js';
+import { hapgood } from './content/hapgood.js';
 import { renderBlocks, inline, smart, esc } from './render.js';
 import { state, save, isExcluded, setIncluded, isFavourite, toggleFavourite } from './store.js';
 import * as cal from './calendar.js';
+import * as orthocal from './orthocal.js';
 
 const main = document.getElementById('main');
 const pageTitle = document.getElementById('page-title');
@@ -13,6 +15,7 @@ const DAY_MS = 86400000;
 
 // Office for the hour: morning 4–12, afternoon 12–17, early evening 17–21, late evening 21–4.
 const officeFor = (h) => (h >= 4 && h < 12 ? 'morning' : h >= 12 && h < 17 ? 'afternoon' : h >= 17 && h < 21 ? 'vespers' : 'compline');
+const hapgoodFor = (h) => hapgood.find(({ from, to }) => (from < to ? h >= from && h < to : h >= from || h < to));
 const mealFor = (h) => (h < 11 ? { id: 'before-breakfast', label: 'Breakfast' } : h < 16 ? { id: 'before-midday', label: 'Midday meal' } : { id: 'before-evening', label: 'Evening meal' });
 
 const fmtDay = (n, opts) => new Date(n * DAY_MS).toLocaleDateString(undefined, { timeZone: 'UTC', ...opts });
@@ -85,6 +88,8 @@ function viewToday() {
   const office = byId[officeFor(h)];
   const meal = mealFor(h);
   const hour = byId.saints.units.find((u) => u.id === `hour-${h}`);
+  const service = hapgoodFor(h);
+  const day = orthocal.cachedDay(now);
 
   const feasts = info.feasts.map((f) => `<p class="feast${f.great ? ' great' : ''}">${esc(f.name)}</p>`).join('');
   const fast = cal.fastLabel(info);
@@ -106,9 +111,6 @@ function viewToday() {
       <span class="card-title">${esc(office.title)}</span>
       <span class="card-sub">${office.sub ? `${esc(office.sub)} · ` : ''}your rule</span>
     </a>
-    <nav class="other-offices" aria-label="Other times of day">
-      ${OFFICES.filter((id) => id !== office.id).map((id) => `<a href="#/s/${id}">${esc(byId[id].title.replace(' Prayers', ''))}</a>`).join('')}
-    </nav>
 
     <section class="card hour" aria-labelledby="hour-h">
       <p class="eyebrow">This hour · St. John Chrysostom</p>
@@ -117,13 +119,43 @@ function viewToday() {
       <a class="more" href="#/s/saints/hour-0">All 24 hours</a>
     </section>
 
+    <section class="card hour" aria-labelledby="service-h">
+      <p class="eyebrow">Hapgood’s Service Book</p>
+      <h2 id="service-h" class="hour-title">${esc(service.title)}</h2>
+      ${renderBlocks(service.b)}
+    </section>
+
     <a class="card meal" href="#/s/meals/${meal.id}">
       <span class="eyebrow">Mealtime</span>
       <span class="card-title small">${esc(meal.label)}: before and after</span>
     </a>
 
+    <section class="card saints-readings" aria-labelledby="sr-h">
+      <p class="eyebrow">Today · orthocal.info</p>
+      <h2 id="sr-h" class="hour-title">Saints and readings</h2>
+      <div id="sr-body">${day ? saintsReadingsHtml(day, now) : '<p class="muted">Loading…</p>'}</div>
+    </section>
+
     ${favouritesHtml()}
   `;
+
+  if (!day) {
+    orthocal.fetchDay(now)
+      .then((d) => saintsReadingsHtml(d, now), () => '<p class="muted">Saints and readings need a connection. Open Today again when you’re online.</p>')
+      .then((html) => {
+        const body = document.getElementById('sr-body');
+        if (body) body.innerHTML = html;
+      });
+  }
+}
+
+function saintsReadingsHtml(day, now) {
+  const lives = orthocal.livesUrl(now);
+  const saints = day.saints.map((s) => `<li><a href="${lives}" target="_blank" rel="noopener">${esc(smart(s))}</a></li>`).join('');
+  return `
+    <p class="sr-fast">${esc(day.fast)}</p>
+    ${saints ? `<ul class="sr-saints">${saints}</ul>` : ''}
+    ${day.readings.map((r) => `<details class="sr-reading"><summary>${esc(r.title)}</summary>${r.paras.map((p) => `<p>${esc(smart(p))}</p>`).join('')}</details>`).join('')}`;
 }
 
 function favouritesHtml() {
@@ -193,6 +225,21 @@ function officeRange(id) {
   return `${short(start)} – ${short(end)}`;
 }
 
+// Each seasonal prayer once, with a link to its place in every office that carries it.
+function seasonalHtml() {
+  const { season } = cal.dayInfo(cal.fromDate(new Date()), calOpts());
+  return `<div class="seasonal-list">${seasonal.map((p) => {
+    const on = season[p.season];
+    const links = p.offices.map((o) => resolveRef(`${o}/${p.unit}`)).filter(Boolean);
+    return `
+      <div class="seasonal${on ? ' is-now' : ''}">
+        <p class="seasonal-t">${inline(p.title)}</p>
+        <p class="seasonal-s">${esc(p.label)}${on ? ' · now' : ''}</p>
+        <div class="pills">${links.map((r) => `<a href="${r.href}">${esc(r.where.replace(/ Prayers$/, ''))}</a>`).join('')}</div>
+      </div>`;
+  }).join('')}</div>`;
+}
+
 function timeHtml() {
   const h = new Date().getHours();
   const nowOffice = officeFor(h);
@@ -203,6 +250,8 @@ function timeHtml() {
     <ul class="jl">${OFFICES.map((id) => `
       <li><a href="#/s/${id}"${id === nowOffice ? ' class="is-now"' : ''}><span class="jl-t">${esc(byId[id].title)}${id === nowOffice ? ' · now' : ''}</span><span class="jl-s once">${officeRange(id)}</span></a></li>`).join('')}
     </ul>
+    <h2 class="label">Added in season</h2>
+    ${seasonalHtml()}
     <h2 class="label">St. John Chrysostom, hour by hour</h2>
     <div class="hours">${Array.from({ length: 24 }, (_, x) => `<a href="#/s/saints/hour-${x}"${x === h ? ' class="is-now"' : ''} aria-label="${hourLabel(x)}">${x % 12 || 12}${x < 12 ? 'a' : 'p'}</a>`).join('')}</div>
     <h2 class="label">A prayer for a particular hour</h2>
@@ -216,14 +265,13 @@ function timeHtml() {
 function seasonHtml() {
   const n = cal.fromDate(new Date());
   const { season } = cal.dayInfo(n, calOpts());
-  const inSeason = (on) => (on ? ' · now' : '');
+  const now = season.lent ? 'Great Lent and Holy Week' : season.pascha ? 'The Paschal season' : '';
   return `
     <div class="day-detail">${dayDetailHtml(n)}</div>
-    <h2 class="label">Great Lent and Holy Week${inSeason(season.lent)}</h2>
-    ${jumpList(lent)}
-    <h2 class="label">The Paschal season${inSeason(season.pascha)}</h2>
-    ${jumpList(pascha)}
-    <ul class="jl"><li><a href="#/calendar"><span class="jl-t">Calendar of Great Feasts and Fasts</span><span class="jl-s">p. 168</span></a></li></ul>`;
+    <ul class="jl">
+      <li${now ? ' class="is-now"' : ''}><button type="button" data-pview="time"><span class="jl-t">Prayers added in season</span><span class="jl-s">${now ? `${now} · now` : 'none today'}</span></button></li>
+      <li><a href="#/calendar"><span class="jl-t">Calendar of Great Feasts and Fasts</span><span class="jl-s">p. 168</span></a></li>
+    </ul>`;
 }
 
 function churchHtml() {
@@ -478,14 +526,23 @@ function viewCalendar(params) {
   const last = first + days - 1;
   if (calSelected === null || calSelected < first || calSelected > last) calSelected = today >= first && today <= last ? today : first;
 
+  // One day either side of the month, to know where each fast period starts and ends.
+  const infos = [];
+  for (let n = first - 1; n <= last + 1; n++) infos.push(cal.dayInfo(n, calOpts()));
+
   const lead = cal.toParts(first).dow;
   const cells = [];
   for (let i = 0; i < lead; i++) cells.push('<td></td>');
   for (let n = first; n <= last; n++) {
-    const info = cal.dayInfo(n, calOpts());
+    const i = n - first + 1;
+    const info = infos[i];
     const feast = info.feasts.length > 0;
-    const cls = ['day', info.fast ? `f-${info.fast}` : '', feast ? 'feast' : '', n === today ? 'today' : '', n === calSelected ? 'sel' : ''].filter(Boolean).join(' ');
-    const label = [fmtDay(n, { weekday: 'long', month: 'long', day: 'numeric' }), ...info.feasts.map((f) => f.name), cal.fastLabel(info)].filter(Boolean).join(', ');
+    const starts = info.period && !infos[i - 1].period;
+    const ends = info.period && !infos[i + 1].period;
+    const cls = ['day', info.fast ? `f-${info.fast}` : '', info.period ? 'run' : '', starts ? 'run-start' : '', ends ? 'run-end' : '', feast ? 'feast' : '', n === today ? 'today' : '', n === calSelected ? 'sel' : ''].filter(Boolean).join(' ');
+    const edge = [starts && 'first day', ends && 'last day'].filter(Boolean).join(' and ');
+    const fastText = cal.fastLabel(info) + (edge ? ` (${edge})` : '');
+    const label = [fmtDay(n, { weekday: 'long', month: 'long', day: 'numeric' }), ...info.feasts.map((f) => f.name), fastText].filter(Boolean).join(', ');
     cells.push(`<td><button type="button" class="${cls}" data-day="${n}" aria-label="${esc(label)}"${n === calSelected ? ' aria-current="date"' : ''}><span>${n - first + 1}</span></button></td>`);
   }
   while (cells.length % 7) cells.push('<td></td>');
@@ -506,6 +563,7 @@ function viewCalendar(params) {
 
   main.innerHTML = `
     <h1 class="cartouche">Feasts &amp; Fasts</h1>
+    <section id="upcoming" class="card upcoming" aria-labelledby="up-h">${upcomingHtml()}</section>
     <div class="cal-nav">
       <a class="icon-btn" href="#/calendar?${prevM}" aria-label="Previous month">${icon.chevL}</a>
       <h2>${fmtDay(first, { month: 'long', year: 'numeric' })}</h2>
@@ -541,13 +599,13 @@ function viewCalendar(params) {
 
     <section class="cal-section">
       <h2 class="label">The Fasts</h2>
-      <dl class="dates">
+      <dl class="dates fasts">
         <dt>Great Lent and Holy Week</dt><dd>Clean Monday to Pascha</dd>
-        <dt>The Apostles’ Fast</dt><dd>Monday after All Saints to June 28</dd>
-        <dt>The Dormition Fast</dt><dd>August 1–14</dd>
-        <dt>Advent</dt><dd>November 15 – December 24</dd>
-        <dt>Single fast days</dt><dd>January 5, August 29, September 14</dd>
-        <dt>Wednesdays and Fridays</dt><dd>Except Christmastide (Dec 25–Jan 4), the week after the Publican and the Pharisee, ${state.eastertideFastFree ? 'all of Eastertide' : 'Renewal Week'}, and Trinity Week</dd>
+        <dt>The Apostles’ Fast</dt><dd>Monday after All Saints to <span class="nb">June 28</span></dd>
+        <dt>The Dormition Fast</dt><dd><span class="nb">August 1–14</span></dd>
+        <dt>Advent</dt><dd><span class="nb">November 15</span> – <span class="nb">December 24</span></dd>
+        <dt>Single fast days</dt><dd><span class="nb">January 5</span>, <span class="nb">August 29</span>, <span class="nb">September 14</span></dd>
+        <dt>Wednesdays and Fridays</dt><dd>Except Christmastide (<span class="nb">Dec 25–Jan 4</span>), the week after the Publican and the Pharisee, <span class="nb">${state.eastertideFastFree ? 'all of Eastertide' : 'Renewal Week'}</span>, and Trinity Week</dd>
         <dt>Meat only</dt><dd>Cheese Week, the week before Great Lent</dd>
       </dl>
       <p class="fine">Fish is permitted on Wednesdays and Fridays that fall on one of the Great Feasts, except the Exaltation of the Cross. The book does not give more detailed fasting rules; follow the guidance of your spiritual father.</p>
@@ -557,6 +615,18 @@ function viewCalendar(params) {
       <h2 class="label">Pascha and Latin Easter</h2>
       <table class="pascha"><thead><tr><th scope="col">Year</th><th scope="col">Orthodox Pascha</th><th scope="col">Latin Easter</th></tr></thead><tbody>${paschaRows}</tbody></table>
     </section>`;
+}
+
+// The next three feasts and fast beginnings, counted in whole days from today.
+function upcomingHtml() {
+  const today = cal.fromDate(new Date());
+  const when = (days) => (days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `<b>${days}</b> days`);
+  const rows = cal.upcoming(today, 3, calOpts()).map((e) => `
+    <li class="up up-${e.kind}">
+      <span class="up-main"><span class="up-name">${esc(e.name)}</span><span class="up-date">${fmtDay(e.n, { weekday: 'short', month: 'short', day: 'numeric' })}</span></span>
+      <span class="up-when">${when(e.n - today)}</span>
+    </li>`).join('');
+  return `<h2 id="up-h" class="label">Coming up</h2><ul class="up-list">${rows}</ul>`;
 }
 
 function dayDetailHtml(n) {
@@ -633,6 +703,8 @@ function viewNames() {
 
 // ---------------------------------------------------------------- settings
 
+const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+
 function viewSettings() {
   setChrome('settings', 'Settings');
   const pct = Math.round(state.textScale * 100);
@@ -661,6 +733,20 @@ function viewSettings() {
       <p class="fine">The book gives this as a variation. When unticked, only Renewal Week is fast-free.</p>
     </fieldset>
 
+    ${isInstalled() ? '' : `
+    <section class="form-section install">
+      <h2 class="label">Install on your device</h2>
+      <p class="fine">Add Prayer Book to your home screen to open it full-screen, like any other app, with or without a connection.</p>
+      <dl>
+        <dt>iPhone or iPad</dt>
+        <dd>In Safari, tap Share, then Add to Home Screen.</dd>
+        <dt>Android</dt>
+        <dd>In Chrome, open the ⋮ menu, then tap Install app.</dd>
+        <dt>Computer</dt>
+        <dd>In Chrome or Edge, click the install icon at the right end of the address bar.</dd>
+      </dl>
+    </section>`}
+
     <section class="form-section about">
       <h2 class="label">About</h2>
       <p>Texts from <cite>The Ancient Faith Prayer Book</cite>, compiled and edited by Vassilios Papavassiliou. Compilation © 2014 Ancient Faith Publishing. This copy is for personal, non-commercial use.</p>
@@ -686,9 +772,12 @@ function viewSettings() {
 applyAppearance();
 route();
 
-// Keep "Now" current when the app comes back to the foreground.
+// Keep "Now" and the calendar countdown current when the app comes back to the foreground.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && !location.hash.slice(2)) viewToday();
+  if (document.visibilityState !== 'visible') return;
+  if (!location.hash.slice(2)) viewToday();
+  const up = document.getElementById('upcoming');
+  if (up) up.innerHTML = upcomingHtml();
 });
 
 if ('serviceWorker' in navigator) {

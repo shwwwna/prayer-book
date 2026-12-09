@@ -141,6 +141,22 @@ export function dayInfo(n, { eastertideFastFree = false } = {}) {
   return { n, y, m, d, dow, off, feasts, period, single, fast, note, season: season(n) };
 }
 
+// The next feasts and fast beginnings on or after day n, as { n, name, kind: 'feast' | 'fast' }.
+// Reads dayInfo day by day, so the rules stay in one place. A day with several events is
+// never split, so this can return more than `count`.
+export function upcoming(n, count, opts) {
+  const out = [];
+  let prev = dayInfo(n - 1, opts);
+  for (let i = n; out.length < count && i < n + 400; i++) {
+    const info = dayInfo(i, opts);
+    for (const f of info.feasts) out.push({ n: i, name: f.name, kind: 'feast' });
+    if (info.period && !prev.period) out.push({ n: i, name: `${info.period} begins`, kind: 'fast' });
+    if (info.single && !info.feasts.length) out.push({ n: i, name: `${info.single} (fast day)`, kind: 'fast' });
+    prev = info;
+  }
+  return out;
+}
+
 export function fastLabel(info) {
   if (info.period) return info.period;
   if (info.single) return 'Fast day';

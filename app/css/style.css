@@ -295,7 +295,7 @@ main {
 .lines .ln.dc { padding-left: 0; text-indent: 0; }
 .stanza { height: 1em; }
 
-.quote { margin: 1.5rem 0 0.5rem; padding-left: 1.2rem; border-left: 3px solid var(--muted); }
+.quote { margin: 1.5rem 0 0.5rem; padding-left: 1.2rem; border-left: 1px solid var(--muted); }
 .quote p { margin: 0 0 0.75em; }
 .attr { margin: 0 0 2rem; text-align: right; }
 
@@ -410,9 +410,12 @@ a.card:hover { border-color: var(--red); }
 .card.hour .p { margin-bottom: 0.5rem; }
 .hour-title { margin: 0 0 0.35rem; color: var(--red); font-size: 1em; font-weight: 600; }
 .more { font-size: 0.95em; }
-
-.other-offices { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.25rem; margin: -0.25rem 0 1.5rem; font-size: 1.125rem; }
-.other-offices a { padding: 0.4rem 0; }
+.sr-fast { margin: 0 0 0.5rem; }
+.sr-saints { margin: 0 0 0.75rem; padding: 0; list-style: none; }
+.sr-saints li { padding: 0.3rem 0; }
+.sr-reading { border-top: 1px solid var(--rule); }
+.sr-reading summary { padding: 0.6rem 0; cursor: pointer; color: var(--red); }
+.sr-reading p { margin: 0 0 0.6rem; }
 
 .favs { margin-top: 2rem; }
 .fav-list { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
@@ -455,7 +458,7 @@ a.card:hover { border-color: var(--red); }
 .find-nav ~ .label { margin-top: 1.75rem; }
 
 .jl { margin: 0 0 0.5rem; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
-.jl a {
+.jl a, .jl button {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -465,12 +468,20 @@ a.card:hover { border-color: var(--red); }
   color: var(--ink);
   text-decoration: none;
 }
-.jl a:hover .jl-t { color: var(--red); }
+.jl button { width: 100%; border: 0; border-bottom: 1px solid var(--rule); background: none; font: inherit; text-align: left; cursor: pointer; }
+.jl a:hover .jl-t, .jl button:hover .jl-t { color: var(--red); }
 .jl-t { flex: 1 1 auto; min-width: 0; }
 /* Beside the title when there is room, otherwise on its own line underneath (large text). */
 .jl-s { margin-left: auto; color: var(--muted); font-size: 0.85em; text-align: right; }
 .jl-s.once { white-space: nowrap; }
 .is-now .jl-t { color: var(--red); font-weight: 600; }
+
+.seasonal-list { margin: 0 0 0.5rem; border-top: 1px solid var(--rule); }
+.seasonal { padding: 0.6rem 0.1rem; border-bottom: 1px solid var(--rule); }
+.seasonal-t, .seasonal-s { margin: 0; }
+.seasonal-s { color: var(--muted); font-size: 0.85em; }
+.seasonal.is-now .seasonal-t { color: var(--red); font-weight: 600; }
+.seasonal .pills { margin: 0.5rem 0 0; }
 
 .hours { display: grid; grid-template-columns: repeat(auto-fill, minmax(2.8em, 1fr)); gap: 0.3rem; margin: 0 0 0.5rem; font-size: 0.85em; font-variant-numeric: lining-nums; }
 .hours a {
@@ -536,6 +547,19 @@ mark { background: var(--red-soft); color: inherit; box-shadow: 0 1px 0 var(--re
 
 /* ------------------------------------------------------------------ calendar */
 
+.upcoming { margin-bottom: 1.25rem; }
+.up-list { margin: 0; padding: 0; list-style: none; }
+.up { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--rule); }
+.up:first-child { padding-top: 0; border-top: 0; }
+.up:last-child { padding-bottom: 0; }
+.up-main { display: flex; flex-direction: column; min-width: 0; }
+.up-name { font-weight: 600; line-height: 1.3; }
+.up-feast .up-name { color: var(--red); }
+.up-fast .up-name { color: var(--fast); }
+.up-date { color: var(--muted); font-size: 0.95rem; }
+.up-when { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-weight: 600; line-height: 1.15; font-variant-numeric: lining-nums tabular-nums; }
+.up-when b { font-size: 1.35em; }
+
 .cal-nav { display: grid; grid-template-columns: auto 1fr auto; align-items: center; margin: 0 0 0.5rem; }
 .cal-nav h2 { margin: 0; text-align: center; font-size: 1.2em; font-weight: 600; }
 
@@ -566,6 +590,11 @@ mark { background: var(--red-soft); color: inherit; box-shadow: 0 1px 0 var(--re
   border-radius: 2px;
 }
 .day.f-fast::after { background: var(--fast); }
+/* A whole fast period: one unbroken bar across its days, with rounded ends on the first and last. */
+.day.run::after { justify-self: stretch; left: -3px; right: -3px; width: auto; border-radius: 0; }
+.day.run-start::after { left: 25%; border-radius: 2px 0 0 2px; }
+.day.run-end::after { right: 25%; border-radius: 0 2px 2px 0; }
+.day.run-start.run-end::after { border-radius: 2px; }
 .day.f-fish::after { background: repeating-linear-gradient(90deg, var(--fast) 0 4px, transparent 4px 7px); }
 .day.f-meat::after { height: 0; border-top: 2px dotted var(--fast); }
 .day.f-free { color: var(--muted); }
@@ -592,6 +621,9 @@ mark { background: var(--red-soft); color: inherit; box-shadow: 0 1px 0 var(--re
 .dates { display: grid; grid-template-columns: 1fr auto; gap: 0; margin: 0; border-top: 1px solid var(--rule); font-size: 1.125rem; }
 .dates dt, .dates dd { margin: 0; padding: 0.5rem 0; border-bottom: 1px solid var(--rule); }
 .dates dd { text-align: right; padding-left: 1rem; }
+.dates.fasts { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+.dates.fasts dd { text-align: left; text-wrap: pretty; }
+.nb { white-space: nowrap; }
 
 .pascha { width: 100%; border-collapse: collapse; font-size: 1.125rem; }
 .pascha th, .pascha td { padding: 0.45rem 0.25rem; border-bottom: 1px solid var(--rule); text-align: left; }
@@ -618,6 +650,9 @@ mark { background: var(--red-soft); color: inherit; box-shadow: 0 1px 0 var(--re
 .settings-links a { display: flex; flex-direction: column; padding: 0.75rem 0; border-bottom: 1px solid var(--rule); text-decoration: none; }
 .settings-links .muted { font-size: 0.9em; }
 .about p { margin: 0 0 0.75rem; }
+.install dl { margin: 0.75rem 0 0; border-top: 1px solid var(--rule); }
+.install dt { padding-top: 0.6rem; font-weight: 600; }
+.install dd { margin: 0; padding-bottom: 0.6rem; border-bottom: 1px solid var(--rule); }
 
 @media (min-width: 48rem) {
   main { padding-top: 1.5rem; }

@@ -14,11 +14,12 @@ export const hourPrayers = [
   ['afternoon/three', '3:00 p.m.'],
 ];
 
-// Seasonal prayers. The calendar decides which season it is today.
-export const lent = ['morning/ephrem', 'afternoon/ephrem', 'vespers/ephrem', 'compline/ephrem'];
-export const pascha = [
-  ['morning/pascha', '“Christ is risen”, in place of “O Heavenly King”'],
-  ['compline/pascha', '“Christ is risen”, in place of “O Heavenly King”'],
+// Prayers added in a season, shown on Find > Time. `season` is 'lent' or 'pascha' (the
+// calendar decides if it is that season today); `unit` is the prayer's id in each of
+// the `offices` that carry it.
+export const seasonal = [
+  { season: 'lent', label: 'Great Lent and Holy Week', title: 'Prayer of St. Ephrem the Syrian', unit: 'ephrem', offices: ['morning', 'afternoon', 'vespers', 'compline'] },
+  { season: 'pascha', label: 'The Paschal season', title: '“Christ is risen”, in place of “O Heavenly King”', unit: 'pascha', offices: ['morning', 'compline'] },
 ];
 
 // Church life.
