@@ -23,10 +23,10 @@ Everything you enter is stored in the browser's `localStorage` on that device on
 The app is plain HTML, CSS and JavaScript with no build step.
 
 ```sh
-python -m http.server 8123 --directory app
+npm run serve
 ```
 
-Then open http://localhost:8123. The service worker needs `localhost` or HTTPS.
+Then open http://localhost:8123. To use another port, run `PORT=9000 npm run serve`. The service worker needs `localhost` or HTTPS.
 
 ## Deploy privately (Cloudflare Workers + Access)
 

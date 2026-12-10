@@ -272,9 +272,11 @@ function officeRange(id) {
 // Each seasonal prayer once, with a link to its place in every office that carries it.
 function seasonalHtml() {
   const { season } = cal.dayInfo(cal.fromDate(new Date()), calOpts());
+  const nowOffice = officeFor(new Date().getHours());
   return `<div class="seasonal-list">${seasonal.map((p) => {
     const on = season[p.season];
-    const links = p.offices.map((o) => resolveRef(`${o}/${p.unit}`)).filter(Boolean);
+    // Only link to the office for the current hour.
+    const links = p.offices.filter((o) => o === nowOffice).map((o) => resolveRef(`${o}/${p.unit}`)).filter(Boolean);
     return `
       <div class="seasonal${on ? ' is-now' : ''}">
         <p class="seasonal-t">${inline(p.title)}</p>

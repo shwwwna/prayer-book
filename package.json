@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "serve": "node scripts/serve.mjs",
     "stamp": "node scripts/stamp-sw.mjs",
     "deploy": "npm run stamp && npx wrangler deploy",
     "test": "node --test \"test/*.test.mjs\""
