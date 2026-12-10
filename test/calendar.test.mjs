@@ -93,3 +93,15 @@ test('upcoming lists feasts and fast beginnings in date order', () => {
   assert.equal(list[0].name, 'The Eve of the Theophany (fast day)');
   assert.equal(list[1].name, 'The Theophany of Our Lord');
 });
+
+test('Sunday tone', () => {
+  const tone = (y, m, d) => cal.sundayTone(cal.dayNum(y, m - 1, d));
+  assert.equal(tone(2026, 4, 19), 1, 'Thomas Sunday starts the cycle');
+  assert.equal(tone(2026, 6, 14), 1, 'eight weeks later');
+  assert.equal(tone(2026, 12, 6), 2);
+  assert.equal(tone(2027, 1, 3), 6, 'carries over the new year');
+  assert.equal(tone(2026, 12, 7), null, 'Monday');
+  assert.equal(tone(2026, 4, 5), null, 'Palm Sunday');
+  assert.equal(tone(2026, 4, 12), null, 'Pascha');
+  assert.equal(tone(2026, 5, 31), null, 'Pentecost');
+});

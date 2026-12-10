@@ -92,6 +92,8 @@ Texts live in `app/js/content/`. Prayers used in several places (Trisagion, Psal
 
 `hapgood.js` is not from the book. It holds six prayers from Isabel Hapgood's *Service Book of the Holy Orthodox-Catholic Apostolic Church* (1906, public domain): the First, Third, Sixth and Ninth Hours, Vespers and Compline. Today shows one at a time, in three-hour blocks from 6 a.m., with Compline from 9 p.m. to 6 a.m. These times are separate from the book's four offices, so the two cards on Today don't always change together.
 
+`tones.js` holds the Sunday troparion and kontakion for each of the Eight Tones, from Appendix A of the same book. On Sundays, Today shows the pair for that week's tone, which `calendar.js` calculates, so it works offline. They are left out on Palm Sunday, Pascha, Pentecost and a Great Feast of the Lord.
+
 The *Find* lists (situations, church life, seasonal prayers) are editorial choices, not the book's structure. They live in `jump.js` as `'section/prayer'` references; an entry that names nothing is skipped with a warning in the browser console.
 
 Markup used in the texts:

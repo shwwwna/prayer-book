@@ -1,6 +1,7 @@
 import { sections, byId, plainText, hourLabel } from './content/index.js';
 import { hourPrayers, seasonal, church, situations } from './content/jump.js';
 import { hapgood } from './content/hapgood.js';
+import { tones } from './content/tones.js';
 import { renderBlocks, inline, smart, esc } from './render.js';
 import { state, save, isExcluded, setIncluded, isFavourite, toggleFavourite } from './store.js';
 import * as cal from './calendar.js';
@@ -119,6 +120,8 @@ function viewToday() {
       <span class="card-sub">${office.sub ? `${esc(office.sub)} · ` : ''}your rule</span>
     </a>
 
+    ${sundayHymnsHtml(n)}
+
     <section class="card hour" aria-labelledby="hour-h">
       <p class="eyebrow">This hour · St. John Chrysostom</p>
       <h2 id="hour-h" class="hour-title">${esc(hour.title)}</h2>
@@ -148,6 +151,18 @@ function viewToday() {
 
   todayShown = todayKey(now);
   (day ? Promise.resolve() : loadSaints(now)).then(() => orthocal.prefetchAhead(now));
+}
+
+function sundayHymnsHtml(n) {
+  const tone = cal.sundayTone(n);
+  if (!tone) return '';
+  const { troparion, kontakion } = tones[tone - 1];
+  return `
+    <section class="card hour" aria-labelledby="tone-h">
+      <p class="eyebrow">Sunday · Hapgood’s Service Book</p>
+      <h2 id="tone-h" class="hour-title">Resurrection hymns, Tone ${tone}</h2>
+      ${renderBlocks([['r', 'Troparion'], ['p', troparion], ['r', 'Kontakion'], ['p', kontakion]])}
+    </section>`;
 }
 
 // What Today's content depends on: the date and the hour. Today is only redrawn when it changes.
