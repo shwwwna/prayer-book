@@ -3,6 +3,7 @@ import { morning, afternoon, meals, vespers, compline } from './daily.js';
 import { canon, beforeCommunion, afterCommunion } from './communion.js';
 import { intro, departed, confession, needs } from './occasions.js';
 import { saints, hourLabel } from './saints.js';
+import { love } from './love.js';
 
 export { hourLabel };
 
@@ -21,6 +22,7 @@ export const sections = [
   { ...confession, n: 10 },
   { ...needs, n: 11 },
   { ...saints, n: 12 },
+  love, // not from the book
 ];
 
 export const byId = Object.fromEntries(sections.map((s) => [s.id, s]));

@@ -7,7 +7,7 @@ A personal, offline prayer app built from *The Ancient Faith Prayer Book* (compi
 ## What it does
 
 - **Today:** the date, any feast or fast, the office for the current hour, St. John Chrysostom's prayer for the hour, the prayer for the time of day from Hapgood's *Service Book*, the meal prayers, and the day's fasting rule, saints and readings from [orthocal.info](https://orthocal.info) (OCA, New Calendar). The saints and readings are the only part that needs a connection: when you open Today online, the app also fetches the next seven days, so they keep working offline for about a week. If a load fails, it tries again when you're back online or return to the app.
-- **All 12 sections of the book.** Each daily office and both Communion prayer sections have two views. *My rule* shows only the prayers you've kept, plus whatever the season calls for. *Full text* shows the book as printed, with its red instructions.
+- **All 12 sections of the book**, plus *A Service for the Increase of Love*, which is not in the book (see [Editing texts](#editing-texts)). Each daily office and both Communion prayer sections have two views. *My rule* shows only the prayers you've kept, plus whatever the season calls for. *Full text* shows the book as printed, with its red instructions.
 - **Seasons, New Calendar:**
   - From Pascha to its Leave-taking (Pascha + 38 days), "Christ is risen" replaces "O Heavenly King".
   - From Clean Monday to Holy Saturday, the Prayer of St. Ephrem is added.
@@ -91,6 +91,8 @@ Needs Node 22 or later and has no dependencies. It checks Pascha and the fasting
 Texts live in `app/js/content/`. Prayers used in several places (Trisagion, Psalm 50, Creed and so on) are defined once in `shared.js`.
 
 `hapgood.js` is not from the book. It holds six prayers from Isabel Hapgood's *Service Book of the Holy Orthodox-Catholic Apostolic Church* (1906, public domain): the First, Third, Sixth and Ninth Hours, Vespers and Compline. Today shows one at a time, in three-hour blocks from 6 a.m., with Compline from 9 p.m. to 6 a.m. These times are separate from the book's four offices, so the two cards on Today don't always change together.
+
+`love.js` is not from the book either. It holds *A Service for the Increase of Love and the Uprooting of Hatred and All Animosity* from the Book of Needs, as posted by Silouan Thompson at <https://silouanthompson.net/2020/06/service-for-increase-of-love/>: the Proskomedia prayer, the added litany petitions, the troparion, kontakion, readings and Communion hymn. It follows the twelve chapters in the contents, without a page number, and Find lists it under *Situation → Love, hatred and enmity*. The post's Thee/Thy wording is kept; two typing errors are corrected ("bum out" to "burn out", "Wither I go" to "Whither I go"). The translation's copyright is not stated, so the personal-use note above applies to it too.
 
 `tones.js` holds the Sunday troparion and kontakion for each of the Eight Tones, from Appendix A of the same book. On Sundays, Today shows the pair for that week's tone, which `calendar.js` calculates, so it works offline. They are left out on Palm Sunday, Pascha, Pentecost and a Great Feast of the Lord.
 

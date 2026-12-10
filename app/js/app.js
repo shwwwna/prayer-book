@@ -256,7 +256,7 @@ function contentsHtml() {
     ${favouritesHtml()}
     <ol class="toc">
       ${sections.map((s) => `
-        <li><a href="#/s/${s.id}"><span class="toc-n">${s.n || ''}</span><span class="toc-t${s.n ? '' : ' it'}">${esc(s.title)}</span><span class="toc-p">${s.page}</span></a></li>`).join('')}
+        <li><a href="#/s/${s.id}"><span class="toc-n">${s.n || ''}</span><span class="toc-t${s.n ? '' : ' it'}">${esc(s.title)}</span><span class="toc-p">${s.page || ''}</span></a></li>`).join('')}
       <li><a href="#/calendar"><span class="toc-n"></span><span class="toc-t it">Calendar of Great Feasts and Fasts</span><span class="toc-p">168</span></a></li>
     </ol>
     <p class="fine">Page numbers refer to the printed book.</p>`;
@@ -273,7 +273,7 @@ function resolveRef(entry) {
   const s = byId[sid];
   const u = s && uid && s.units.find((x) => x.id === uid);
   if (!s || (uid && !u)) { console.warn(`Find: no such prayer "${key}"`); return null; }
-  if (!uid) return { key, href: `#/s/${sid}`, title: label || s.title, where: `p. ${s.page}` };
+  if (!uid) return { key, href: `#/s/${sid}`, title: label || s.title, where: s.page ? `p. ${s.page}` : s.sub || '' };
   return { key, href: `#/s/${sid}/${uid}`, title: label || u.title || excerpt(u), where: s.short || s.title };
 }
 

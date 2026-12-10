@@ -37,6 +37,7 @@ export const situations = [
   ['Repentance', ['confession/ps50', 'confession/manasseh', 'confession/repentance', 'compline/forgiveness', 'compline/remit', 'compline/ps142', 'saints/augustine-self']],
   ['Temptation', ['needs/temptation', 'needs/internet', 'compline/ps69', 'needs/jesus-prayer', 'saints/patrick', 'compline/before-sleep']],
   ['Anxiety and trouble', ['needs/need', 'needs/trouble', 'needs/deliverance', 'morning/ps120', 'afternoon/ps90', 'saints/augustine-afflicted', 'needs/jesus-prayer']],
+  ['Love, hatred and enmity', ['love', 'love/proskomedia', 'love/great-litany', 'love/troparion', 'love/kontakion', 'love/augmented-litany']],
   ['Danger and war', ['needs/soldiers', 'afternoon/ps90', 'saints/patrick']],
   ['Travel', ['needs/journey', 'morning/ps120']],
   ['Work and study', ['needs/before-work', 'needs/after-work', 'needs/study', 'needs/internet', 'morning/philaret']],
