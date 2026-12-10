@@ -10,6 +10,7 @@ const defaults = () => ({
   textScale: 1,
   theme: 'auto',       // 'auto' | 'light' | 'dark'
   eastertideFastFree: false, // book's variation: all of Eastertide instead of Renewal Week
+  readingsCalendar: 'gregorian', // orthocal.info: 'gregorian' (New) | 'julian' (Old)
 });
 
 function load() {

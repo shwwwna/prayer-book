@@ -6,6 +6,7 @@ import { renderBlocks, inline, smart, esc } from './render.js';
 import { state, save, isExcluded, setIncluded, isFavourite, toggleFavourite } from './store.js';
 import * as cal from './calendar.js';
 import * as orthocal from './orthocal.js';
+import * as icons from './icons.js';
 
 const main = document.getElementById('main');
 const pageTitle = document.getElementById('page-title');
@@ -97,9 +98,10 @@ function viewToday() {
   const meal = mealFor(h);
   const hour = byId.saints.units.find((u) => u.id === `hour-${h}`);
   const service = hapgoodFor(h);
-  const day = orthocal.cachedDay(now);
+  const day = orthocal.cachedDay(now, state.readingsCalendar);
 
   const feasts = info.feasts.map((f) => `<p class="feast${f.great ? ' great' : ''}">${esc(f.name)}</p>`).join('');
+  const feastIcon = info.feasts.map((f) => [f, icons.feastIcon(f.name)]).find(([, i]) => i);
   const fast = cal.fastLabel(info);
   const seasonNotes = [];
   if (info.season.pascha) seasonNotes.push(`Paschal season: “Christ is risen” replaces “O Heavenly King” in your prayers.`);
@@ -107,6 +109,7 @@ function viewToday() {
 
   main.innerHTML = `
     <header class="today-head">
+      ${feastIcon ? `<figure class="feast-icon"><img src="${feastIcon[1].src}" alt="Icon of ${esc(feastIcon[0].name.replace(/^The /, 'the '))}"><figcaption><a href="${feastIcon[1].credit}" target="_blank" rel="noopener">Image: Wikimedia Commons, public domain</a></figcaption></figure>` : ''}
       <p class="date">${fmtDay(n, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
       ${feasts}
       ${fast ? `<p class="fast-line fast-${info.fast}">${esc(fast)}${info.single ? ` · ${esc(info.single)}` : ''}</p>` : ''}
@@ -141,7 +144,7 @@ function viewToday() {
     </a>
 
     <section class="card saints-readings" aria-labelledby="sr-h">
-      <p class="eyebrow">Today · orthocal.info</p>
+      <p class="eyebrow">Today · orthocal.info${state.readingsCalendar === 'julian' ? ' · Old Calendar' : ''}</p>
       <h2 id="sr-h" class="hour-title">Saints and readings</h2>
       <div id="sr-body">${day ? saintsReadingsHtml(day, now) : '<p class="muted">Loading…</p>'}</div>
     </section>
@@ -150,7 +153,7 @@ function viewToday() {
   `;
 
   todayShown = todayKey(now);
-  (day ? Promise.resolve() : loadSaints(now)).then(() => orthocal.prefetchAhead(now));
+  (day ? Promise.resolve() : loadSaints(now)).then(() => { fillIcons(); orthocal.prefetchAhead(now, state.readingsCalendar); });
 }
 
 function sundayHymnsHtml(n) {
@@ -173,7 +176,7 @@ let loadingSaints = false;
 // Fill the Saints and readings card. A failure is marked on the card so a retry can find it.
 function loadSaints(now) {
   loadingSaints = true;
-  return orthocal.fetchDay(now)
+  return orthocal.fetchDay(now, state.readingsCalendar)
     .then((d) => saintsReadingsHtml(d, now), () => null)
     .then((html) => {
       loadingSaints = false;
@@ -194,12 +197,33 @@ function retrySaints() {
 }
 
 function saintsReadingsHtml(day, now) {
-  const lives = orthocal.livesUrl(now);
-  const saints = day.saints.map((s) => `<li><a href="${lives}" target="_blank" rel="noopener">${esc(smart(s))}</a></li>`).join('');
+  // OCA's Lives follow the New Calendar, so they'd show the wrong saints on the Old.
+  const lives = state.readingsCalendar === 'julian' ? null : orthocal.livesUrl(now);
+  const feasts = new Set(day.feasts || []);
+  const saints = day.saints.map((s) => {
+    const link = lives ? `<a href="${lives}" target="_blank" rel="noopener">${esc(smart(s))}</a>` : esc(smart(s));
+    if (feasts.has(s)) return `<li>${link}</li>`;
+    const icon = icons.cachedIcon(s);
+    return `<li class="sr-saint" data-saint="${esc(s)}">${icon ? iconHtml(icon) : ''}${link}</li>`;
+  }).join('');
   return `
     <p class="sr-fast">${esc(day.fast)}</p>
     ${saints ? `<ul class="sr-saints">${saints}</ul>` : ''}
-    ${day.readings.map((r) => `<details class="sr-reading"><summary>${esc(r.title)}</summary>${r.paras.map((p) => `<p>${esc(smart(p))}</p>`).join('')}</details>`).join('')}`;
+    ${day.readings.map((r) => `<details class="sr-reading"><summary>${esc(r.title)}</summary>${r.paras.map((p) => `<p>${esc(smart(p))}</p>`).join('')}${r.catena ? `<a class="more" href="${r.catena}" target="_blank" rel="noopener">Commentary on Catena</a>` : ''}</details>`).join('')}`;
+}
+
+// A saint's picture, linked to its Wikipedia file page for the licence and credit.
+const iconHtml = (icon) => `<a class="sr-icon" href="${icons.fileUrl(icon.file)}" target="_blank" rel="noopener" title="Image: Wikimedia Commons (${esc(icon.article)})"><img src="${esc(icon.src)}" alt="" loading="lazy"></a>`;
+
+// Look up pictures for the saints on the card that haven't been looked up yet.
+function fillIcons() {
+  document.querySelectorAll('.sr-saint[data-saint]').forEach((li) => {
+    const name = li.dataset.saint;
+    if (icons.cachedIcon(name) !== undefined) return;
+    icons.iconFor(name).then((icon) => {
+      if (icon && li.isConnected && !li.querySelector('.sr-icon')) li.insertAdjacentHTML('afterbegin', iconHtml(icon));
+    }, () => {});
+  });
 }
 
 function favouritesHtml() {
@@ -779,6 +803,13 @@ function viewSettings() {
       <p class="fine">The book gives this as a variation. When unticked, only Renewal Week is fast-free.</p>
     </fieldset>
 
+    <fieldset class="form-section">
+      <legend class="label">Saints and readings</legend>
+      ${[['gregorian', 'New Calendar'], ['julian', 'Old Calendar']].map(([v, l]) => `
+        <label class="radio"><input type="radio" name="readings-cal" value="${v}"${state.readingsCalendar === v ? ' checked' : ''}> ${l}</label>`).join('')}
+      <p class="fine">Changes only the Saints and readings card on Today, from orthocal.info. The feasts, fasts and calendar in this book stay on the New Calendar.</p>
+    </fieldset>
+
     ${isInstalled() ? '' : `
     <section class="form-section install">
       <h2 class="label">Install on your device</h2>
@@ -808,6 +839,7 @@ function viewSettings() {
     save();
   });
   main.querySelectorAll('input[name="theme"]').forEach((r) => r.addEventListener('change', () => { state.theme = r.value; applyAppearance(); save(); }));
+  main.querySelectorAll('input[name="readings-cal"]').forEach((r) => r.addEventListener('change', () => { state.readingsCalendar = r.value; todayShown = null; save(); }));
   main.querySelector('#eastertide').addEventListener('change', (e) => { state.eastertideFastFree = e.target.checked; save(); });
   const status = main.querySelector('#offline-status');
   status.textContent = navigator.serviceWorker && navigator.serviceWorker.controller ? 'Saved for offline use.' : '';

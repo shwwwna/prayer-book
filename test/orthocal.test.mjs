@@ -35,7 +35,8 @@ test('fetchDay trims the response and keeps the day for offline use', async () =
   assert.deepEqual(day, {
     fast: 'No fast',
     saints: ['A feast', 'A saint'],
-    readings: [{ title: 'Gospel: John 1:1', paras: ['In the beginning was the Word.'] }],
+    feasts: ['A feast'],
+    readings: [{ title: 'Gospel: John 1:1', paras: ['In the beginning was the Word.'], catena: 'https://catenabible.com/bible/nkjv/jn/1' }],
   });
   assert.equal(requests[0], 'https://orthocal.info/api/gregorian/2027/3/5/');
   assert.deepEqual(orthocal.cachedDay(noon(2027, 3, 5)), day);
@@ -71,4 +72,19 @@ test('prefetchAhead gives up quietly when offline', async () => {
 test('a cache in the old one-day format reads as empty', () => {
   store.set('prayer-book.orthocal', JSON.stringify({ date: '2027-3-5', day: { fast: 'x', saints: [], readings: [] } }));
   assert.equal(orthocal.cachedDay(noon(2027, 3, 5)), null);
+});
+
+test('the Old Calendar asks orthocal for julian and keeps its own days', async () => {
+  const day = await orthocal.fetchDay(noon(2027, 3, 5), 'julian');
+  assert.equal(requests[0], 'https://orthocal.info/api/julian/2027/3/5/');
+  assert.deepEqual(orthocal.cachedDay(noon(2027, 3, 5), 'julian'), day);
+  assert.equal(orthocal.cachedDay(noon(2027, 3, 5)), null, 'New Calendar cache untouched');
+});
+
+test('catenaUrl links readings to Catena, and skips books it lacks', () => {
+  assert.equal(orthocal.catenaUrl('Titus 1.5-2.1'), 'https://catenabible.com/bible/nkjv/ti/1/5');
+  assert.equal(orthocal.catenaUrl('1 Corinthians 10.1-4'), 'https://catenabible.com/bible/nkjv/1cor/10/1');
+  assert.equal(orthocal.catenaUrl('Proverbs 10.31-11.12'), 'https://catenabible.com/bible/nkjv/prv/10/31');
+  assert.equal(orthocal.catenaUrl('Wisdom of Solomon 3.1-9'), null);
+  assert.equal(orthocal.catenaUrl('Composite 2 - Proverbs 10, 3, 8'), null);
 });

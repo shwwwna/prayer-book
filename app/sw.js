@@ -2,7 +2,7 @@
 // VERSION and FILES are written by scripts/stamp-sw.mjs (npm run stamp): run it after
 // changing any file, before deploying, so installed copies pick up the change.
 
-const VERSION = '3f7e43777d';
+const VERSION = '6c8bad697f';
 const CACHE = `prayer-book-${VERSION}`;
 
 const FILES = [
@@ -10,6 +10,18 @@ const FILES = [
   './css/style.css',
   './fonts/AtkinsonHyperlegibleNext.woff2',
   './icons/apple-touch-icon.png',
+  './icons/feasts/annunciation.jpg',
+  './icons/feasts/ascension.jpg',
+  './icons/feasts/dormition.jpg',
+  './icons/feasts/exaltation.jpg',
+  './icons/feasts/meeting.jpg',
+  './icons/feasts/nativity-theotokos.jpg',
+  './icons/feasts/nativity.jpg',
+  './icons/feasts/palm-sunday.jpg',
+  './icons/feasts/pascha.jpg',
+  './icons/feasts/pentecost.jpg',
+  './icons/feasts/theophany.jpg',
+  './icons/feasts/transfiguration.jpg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
@@ -26,6 +38,7 @@ const FILES = [
   './js/content/saints.js',
   './js/content/shared.js',
   './js/content/tones.js',
+  './js/icons.js',
   './js/orthocal.js',
   './js/render.js',
   './js/store.js',
