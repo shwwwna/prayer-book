@@ -7,7 +7,7 @@
 const KEY = 'prayer-book.icons';
 
 // Ranks and titles orthocal puts before a saint's name.
-const RANKS = /^(?:(?:holy|great|glorious|all-praised|new|righteous|venerable|saints?|st\.?|martyrs?|hieromartyrs?|virgin-martyrs?|great-martyrs?|monk-martyrs?|nun-martyrs?|confessors?|prophet(?:ess)?|apostles?|hierarchs?|blessed|right-believing|equal-to-the-apostles|holy-unmercenaries|unmercenaries|passion-bearers?|bishop|archbishop|metropolitan|patriarch|pope|the|and|our|father)\s+)+/i;
+const RANKS = /^(?:(?:holy|great|glorious|all-praised|new|righteous|venerable|ven\.?|virgins?|saints?|st\.?|martyrs?|hieromartyrs?|virgin-martyrs?|great-martyrs?|monk-martyrs?|nun-martyrs?|confessors?|prophet(?:ess)?|apostles?|hierarchs?|blessed|right-believing|equal-to-the-apostles|holy-unmercenaries|unmercenaries|passion-bearers?|bishop|archbishop|metropolitan|patriarch|pope|the|and|our|father)\s+)+/i;
 
 const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 

@@ -41,3 +41,9 @@ test('every feast icon names a calendar feast and a bundled file', async () => {
     assert.ok(existsSync(new URL(`../app/${feastIcon(name).src.slice(2)}`, import.meta.url)), name);
   }
 });
+
+test('personalName skips "Virgin" and the "Ven." abbreviation', () => {
+  assert.equal(personalName('Holy Virgin Martyr Lucy of Syracuse (304)'), 'Lucy');
+  assert.equal(personalName('Ven. Daniel the Stylite'), 'Daniel');
+  assert.equal(pickMatch('Holy Virgin Martyr Lucy of Syracuse (304)', [page(1, 'Virgin (title)', 'V.jpg')]), null);
+});
