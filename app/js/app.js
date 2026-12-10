@@ -280,8 +280,9 @@ function resolveRef(entry) {
 // opts.where: show the chapter name beside each prayer (default true). opts.now: key to highlight.
 function jumpList(entries, { where = true, now } = {}) {
   const items = entries.map(resolveRef).filter(Boolean);
-  return `<ul class="jl">${items.map((r) => `
-    <li><a href="${r.href}"${r.key === now ? ' class="is-now"' : ''}><span class="jl-t">${inline(r.title)}</span>${where ? `<span class="jl-s">${inline(r.where)}</span>` : ''}</a></li>`).join('')}</ul>`;
+  // A run of prayers from the same chapter names the chapter once, not on every row.
+  return `<ul class="jl">${items.map((r, i) => `
+    <li><a href="${r.href}"${r.key === now ? ' class="is-now"' : ''}><span class="jl-t">${inline(r.title)}</span>${where && r.where !== items[i - 1]?.where ? `<span class="jl-s">${inline(r.where)}</span>` : ''}</a></li>`).join('')}</ul>`;
 }
 
 // The hours an office covers, taken from officeFor so the two cannot disagree.

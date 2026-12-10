@@ -37,7 +37,6 @@ export const situations = [
   ['Repentance', ['confession/ps50', 'confession/manasseh', 'confession/repentance', 'compline/forgiveness', 'compline/remit', 'compline/ps142', 'saints/augustine-self']],
   ['Temptation', ['needs/temptation', 'needs/internet', 'compline/ps69', 'needs/jesus-prayer', 'saints/patrick', 'compline/before-sleep']],
   ['Anxiety and trouble', ['needs/need', 'needs/trouble', 'needs/deliverance', 'morning/ps120', 'afternoon/ps90', 'saints/augustine-afflicted', 'needs/jesus-prayer']],
-  ['Love, hatred and enmity', ['love', 'love/proskomedia', 'love/great-litany', 'love/troparion', 'love/kontakion', 'love/augmented-litany']],
   ['Danger and war', ['needs/soldiers', 'afternoon/ps90', 'saints/patrick']],
   ['Travel', ['needs/journey', 'morning/ps120']],
   ['Work and study', ['needs/before-work', 'needs/after-work', 'needs/study', 'needs/internet', 'morning/philaret']],
@@ -46,7 +45,7 @@ export const situations = [
   ['Pregnancy, birth and children', ['needs/conceive', 'needs/pregnant', 'needs/labor', 'needs/after-birth', 'needs/children', 'needs/miscarriage', 'needs/miscarriage-child', 'needs/unbaptized']],
   ['Giving thanks', ['morning/thanksgiving', 'needs/recovery', 'needs/deliverance', 'needs/after-work', 'needs/after-operation', 'needs/after-birth', 'confession/after', 'meals/after-breakfast', 'meals/after-midday', 'meals/after-evening']],
   ['Sleepless night', ['compline/before-sleep', 'saints/augustine-afflicted', 'vespers/vespers-prayer']],
-  ['Praying for others', ['compline/general-intercession', 'compline/intercession', 'needs/sick-other', 'needs/children', 'departed/remember', 'needs/soldiers']],
+  ['Praying for others', ['compline/general-intercession', 'compline/intercession', 'needs/sick-other', 'needs/children', 'departed/remember', 'needs/soldiers', 'love']],
   ['Scripture and study', ['needs/scriptures', 'needs/gospel', 'needs/study']],
   ['Longing for God', ['needs/jesus-prayer', 'saints/aidan', 'saints/dimitri', 'saints/augustine-hope', 'saints/augustine-christ', 'saints/nyssa-shepherd', 'saints/theologian-transcendent', 'saints/nikolai', 'saints/sophrony', 'saints/augustine-indwelling']],
 ];

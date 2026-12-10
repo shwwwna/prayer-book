@@ -4,6 +4,15 @@ import { canon, beforeCommunion, afterCommunion } from './communion.js';
 import { intro, departed, confession, needs } from './occasions.js';
 import { saints, hourLabel } from './saints.js';
 import { love } from './love.js';
+import { akathist } from './akathist.js';
+import { seasonalHymns } from './seasonal.js';
+import { pascha } from './pascha.js';
+import { troparia } from './troparia.js';
+import { healing } from './healing.js';
+import { childbirth } from './childbirth.js';
+import { travel } from './travel.js';
+import { family } from './family.js';
+import { examination } from './examination.js';
 
 export { hourLabel };
 
@@ -23,6 +32,16 @@ export const sections = [
   { ...needs, n: 11 },
   { ...saints, n: 12 },
   love, // not from the book
+  // Also not from the book: public-domain texts, each file's header cites its source.
+  akathist,
+  seasonalHymns,
+  pascha,
+  troparia,
+  healing,
+  childbirth,
+  travel,
+  family,
+  examination,
 ];
 
 export const byId = Object.fromEntries(sections.map((s) => [s.id, s]));
