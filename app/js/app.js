@@ -2,10 +2,12 @@ import { sections, byId, plainText, hourLabel } from './content/index.js';
 import { hourPrayers, seasonal, church, situations } from './content/jump.js';
 import { hapgood } from './content/hapgood.js';
 import { show, episodes } from './content/podcast.js';
+import { tones } from './content/tones.js';
 import { renderBlocks, inline, smart, esc } from './render.js';
 import { state, save, isExcluded, setIncluded, isFavourite, toggleFavourite } from './store.js';
 import * as cal from './calendar.js';
 import * as orthocal from './orthocal.js';
+import * as icons from './icons.js';
 
 const main = document.getElementById('main');
 const pageTitle = document.getElementById('page-title');
@@ -41,7 +43,6 @@ function applyAppearance() {
 
 // ---------------------------------------------------------------- routing
 
-let navCount = 0;
 let editingSection = null;
 let calSelected = null;
 // Which Prayers page is showing; kept so Back from a prayer returns to the same place.
@@ -75,9 +76,17 @@ function route() {
   if (!(target === 's' && parts[2])) window.scrollTo(0, 0);
 }
 
-window.addEventListener('hashchange', () => { navCount++; route(); });
+// How many in-app steps deep this history entry is, kept in history.state so Back and
+// Forward (and a reload) see the right number. The Back button goes back only if there
+// is an earlier in-app page; otherwise it goes to the page's parent.
+let depth = history.state?.depth ?? 0;
+history.replaceState({ depth }, '');
+window.addEventListener('hashchange', () => {
+  if (history.state?.depth == null) { depth++; history.replaceState({ depth }, ''); } else depth = history.state.depth;
+  route();
+});
 backBtn.addEventListener('click', () => {
-  if (navCount > 0) history.back();
+  if (depth > 0) history.back();
   else location.hash = backBtn.dataset.parent;
 });
 
@@ -94,9 +103,10 @@ function viewToday() {
   const hour = byId.saints.units.find((u) => u.id === `hour-${h}`);
   const service = hapgoodFor(h);
   const listening = episodesFor(h);
-  const day = orthocal.cachedDay(now);
+  const day = orthocal.cachedDay(now, state.readingsCalendar);
 
   const feasts = info.feasts.map((f) => `<p class="feast${f.great ? ' great' : ''}">${esc(f.name)}</p>`).join('');
+  const feastIcon = info.feasts.map((f) => [f, icons.feastIcon(f.name)]).find(([, i]) => i);
   const fast = cal.fastLabel(info);
   const seasonNotes = [];
   if (info.season.pascha) seasonNotes.push(`Paschal season: “Christ is risen” replaces “O Heavenly King” in your prayers.`);
@@ -104,6 +114,7 @@ function viewToday() {
 
   main.innerHTML = `
     <header class="today-head">
+      ${feastIcon ? `<figure class="feast-icon"><img src="${feastIcon[1].src}" alt="Icon of ${esc(feastIcon[0].name.replace(/^The /, 'the '))}"><figcaption><a href="${feastIcon[1].credit}" target="_blank" rel="noopener">Image: Wikimedia Commons, public domain</a></figcaption></figure>` : ''}
       <p class="date">${fmtDay(n, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
       ${feasts}
       ${fast ? `<p class="fast-line fast-${info.fast}">${esc(fast)}${info.single ? ` · ${esc(info.single)}` : ''}</p>` : ''}
@@ -121,6 +132,8 @@ function viewToday() {
       <p class="eyebrow">Listen · ${esc(show.title)}</p>
       ${listening.map((ep) => listenHtml(ep)).join('')}
     </section>` : ''}
+
+    ${sundayHymnsHtml(n)}
 
     <section class="card hour" aria-labelledby="hour-h">
       <p class="eyebrow">This hour · St. John Chrysostom</p>
@@ -141,7 +154,7 @@ function viewToday() {
     </a>
 
     <section class="card saints-readings" aria-labelledby="sr-h">
-      <p class="eyebrow">Today · orthocal.info</p>
+      <p class="eyebrow">Today · orthocal.info${state.readingsCalendar === 'julian' ? ' · Old Calendar' : ''}</p>
       <h2 id="sr-h" class="hour-title">Saints and readings</h2>
       <div id="sr-body">${day ? saintsReadingsHtml(day, now) : '<p class="muted">Loading…</p>'}</div>
     </section>
@@ -149,23 +162,78 @@ function viewToday() {
     ${favouritesHtml()}
   `;
 
-  if (!day) {
-    orthocal.fetchDay(now)
-      .then((d) => saintsReadingsHtml(d, now), () => '<p class="muted">Saints and readings need a connection. Open Today again when you’re online.</p>')
-      .then((html) => {
-        const body = document.getElementById('sr-body');
-        if (body) body.innerHTML = html;
-      });
-  }
+  todayShown = todayKey(now);
+  (day ? Promise.resolve() : loadSaints(now)).then(() => { fillIcons(); orthocal.prefetchAhead(now, state.readingsCalendar); });
+}
+
+function sundayHymnsHtml(n) {
+  const tone = cal.sundayTone(n);
+  if (!tone) return '';
+  const { troparion, kontakion } = tones[tone - 1];
+  return `
+    <section class="card hour" aria-labelledby="tone-h">
+      <p class="eyebrow">Sunday · Hapgood’s Service Book</p>
+      <h2 id="tone-h" class="hour-title">Resurrection hymns, Tone ${tone}</h2>
+      ${renderBlocks([['r', 'Troparion'], ['p', troparion], ['r', 'Kontakion'], ['p', kontakion]])}
+    </section>`;
+}
+
+// What Today's content depends on: the date and the hour. Today is only redrawn when it changes.
+const todayKey = (now) => `${cal.fromDate(now)}:${now.getHours()}`;
+let todayShown = null;
+let loadingSaints = false;
+
+// Fill the Saints and readings card. A failure is marked on the card so a retry can find it.
+function loadSaints(now) {
+  loadingSaints = true;
+  return orthocal.fetchDay(now, state.readingsCalendar)
+    .then((d) => saintsReadingsHtml(d, now), () => null)
+    .then((html) => {
+      loadingSaints = false;
+      const body = document.getElementById('sr-body');
+      if (!body) return;
+      if (html) {
+        delete body.dataset.failed;
+        body.innerHTML = html;
+      } else {
+        body.dataset.failed = '';
+        body.innerHTML = '<p class="muted">Saints and readings need a connection. They’ll load when you’re back online.</p>';
+      }
+    });
+}
+
+function retrySaints() {
+  if (!loadingSaints && document.querySelector('#sr-body[data-failed]')) loadSaints(new Date());
 }
 
 function saintsReadingsHtml(day, now) {
-  const lives = orthocal.livesUrl(now);
-  const saints = day.saints.map((s) => `<li><a href="${lives}" target="_blank" rel="noopener">${esc(smart(s))}</a></li>`).join('');
+  // OCA's Lives follow the New Calendar, so they'd show the wrong saints on the Old.
+  const lives = state.readingsCalendar === 'julian' ? null : orthocal.livesUrl(now);
+  const feasts = new Set(day.feasts || []);
+  const saints = day.saints.map((s) => {
+    const link = lives ? `<a href="${lives}" target="_blank" rel="noopener">${esc(smart(s))}</a>` : esc(smart(s));
+    if (feasts.has(s)) return `<li>${link}</li>`;
+    const icon = icons.cachedIcon(s);
+    return `<li class="sr-saint" data-saint="${esc(s)}">${icon ? iconHtml(icon) : ''}${link}</li>`;
+  }).join('');
   return `
     <p class="sr-fast">${esc(day.fast)}</p>
     ${saints ? `<ul class="sr-saints">${saints}</ul>` : ''}
-    ${day.readings.map((r) => `<details class="sr-reading"><summary>${esc(r.title)}</summary>${r.paras.map((p) => `<p>${esc(smart(p))}</p>`).join('')}</details>`).join('')}`;
+    ${day.readings.map((r) => `<details class="sr-reading"><summary>${esc(r.title)}</summary>${r.paras.map((p) => `<p>${esc(smart(p))}</p>`).join('')}${r.catena ? `<a class="more" href="${r.catena}" target="_blank" rel="noopener">Commentary on Catena</a>` : ''}</details>`).join('')}`;
+}
+
+// A saint's picture, linked to its Wikipedia file page for the licence and credit.
+const iconHtml = (icon) => `<a class="sr-icon" href="${icons.fileUrl(icon.file)}" target="_blank" rel="noopener" title="Image: Wikimedia Commons (${esc(icon.article)})"><img src="${esc(icon.src)}" alt="" loading="lazy"></a>`;
+
+// Look up pictures for the saints on the card that haven't been looked up yet.
+function fillIcons() {
+  document.querySelectorAll('.sr-saint[data-saint]').forEach((li) => {
+    const name = li.dataset.saint;
+    if (icons.cachedIcon(name) !== undefined) return;
+    icons.iconFor(name).then((icon) => {
+      if (icon && li.isConnected && !li.querySelector('.sr-icon')) li.insertAdjacentHTML('afterbegin', iconHtml(icon));
+    }, () => {});
+  });
 }
 
 function favouritesHtml() {
@@ -251,7 +319,7 @@ function contentsHtml() {
     ${favouritesHtml()}
     <ol class="toc">
       ${sections.map((s) => `
-        <li><a href="#/s/${s.id}"><span class="toc-n">${s.n || ''}</span><span class="toc-t${s.n ? '' : ' it'}">${esc(s.title)}</span><span class="toc-p">${s.page}</span></a></li>`).join('')}
+        <li><a href="#/s/${s.id}"><span class="toc-n">${s.n || ''}</span><span class="toc-t${s.n ? '' : ' it'}">${esc(s.title)}</span><span class="toc-p">${s.page || ''}</span></a></li>`).join('')}
       <li><a href="#/calendar"><span class="toc-n"></span><span class="toc-t it">Calendar of Great Feasts and Fasts</span><span class="toc-p">168</span></a></li>
     </ol>
     <p class="fine">Page numbers refer to the printed book.</p>`;
@@ -268,15 +336,16 @@ function resolveRef(entry) {
   const s = byId[sid];
   const u = s && uid && s.units.find((x) => x.id === uid);
   if (!s || (uid && !u)) { console.warn(`Find: no such prayer "${key}"`); return null; }
-  if (!uid) return { key, href: `#/s/${sid}`, title: label || s.title, where: `p. ${s.page}` };
+  if (!uid) return { key, href: `#/s/${sid}`, title: label || s.title, where: s.page ? `p. ${s.page}` : s.sub || '' };
   return { key, href: `#/s/${sid}/${uid}`, title: label || u.title || excerpt(u), where: s.short || s.title };
 }
 
 // opts.where: show the chapter name beside each prayer (default true). opts.now: key to highlight.
 function jumpList(entries, { where = true, now } = {}) {
   const items = entries.map(resolveRef).filter(Boolean);
-  return `<ul class="jl">${items.map((r) => `
-    <li><a href="${r.href}"${r.key === now ? ' class="is-now"' : ''}><span class="jl-t">${inline(r.title)}</span>${where ? `<span class="jl-s">${inline(r.where)}</span>` : ''}</a></li>`).join('')}</ul>`;
+  // A run of prayers from the same chapter names the chapter once, not on every row.
+  return `<ul class="jl">${items.map((r, i) => `
+    <li><a href="${r.href}"${r.key === now ? ' class="is-now"' : ''}><span class="jl-t">${inline(r.title)}</span>${where && r.where !== items[i - 1]?.where ? `<span class="jl-s">${inline(r.where)}</span>` : ''}</a></li>`).join('')}</ul>`;
 }
 
 // The hours an office covers, taken from officeFor so the two cannot disagree.
@@ -291,9 +360,11 @@ function officeRange(id) {
 // Each seasonal prayer once, with a link to its place in every office that carries it.
 function seasonalHtml() {
   const { season } = cal.dayInfo(cal.fromDate(new Date()), calOpts());
+  const nowOffice = officeFor(new Date().getHours());
   return `<div class="seasonal-list">${seasonal.map((p) => {
     const on = season[p.season];
-    const links = p.offices.map((o) => resolveRef(`${o}/${p.unit}`)).filter(Boolean);
+    // Only link to the office for the current hour.
+    const links = p.offices.filter((o) => o === nowOffice).map((o) => resolveRef(`${o}/${p.unit}`)).filter(Boolean);
     return `
       <div class="seasonal${on ? ' is-now' : ''}">
         <p class="seasonal-t">${inline(p.title)}</p>
@@ -578,7 +649,7 @@ function viewSearch(q) {
     clearTimeout(timer);
     timer = setTimeout(() => {
       results.innerHTML = searchResults(input.value);
-      history.replaceState(null, '', input.value ? `#/search?q=${encodeURIComponent(input.value)}` : '#/search');
+      history.replaceState(history.state, '', input.value ? `#/search?q=${encodeURIComponent(input.value)}` : '#/search');
     }, 120);
   });
   if (!q) input.focus();
@@ -679,7 +750,7 @@ function viewCalendar(params) {
         <dt>Wednesdays and Fridays</dt><dd>Except Christmastide (<span class="nb">Dec 25–Jan 4</span>), the week after the Publican and the Pharisee, <span class="nb">${state.eastertideFastFree ? 'all of Eastertide' : 'Renewal Week'}</span>, and Trinity Week</dd>
         <dt>Meat only</dt><dd>Cheese Week, the week before Great Lent</dd>
       </dl>
-      <p class="fine">Fish is permitted on Wednesdays and Fridays that fall on one of the Great Feasts, except the Exaltation of the Cross. The book does not give more detailed fasting rules; follow the guidance of your spiritual father.</p>
+      <p class="fine">Fish is permitted on Wednesdays and Fridays that fall on one of the Great Feasts, except the Exaltation of the Cross. Following common practice, this calendar also permits fish on a Great Feast that falls within a fast (the Annunciation in Lent, Palm Sunday, the Transfiguration, the Entry of the Mother of God); the book does not say so. It gives no more detailed fasting rules; follow the guidance of your spiritual father.</p>
     </section>
 
     <section class="cal-section">
@@ -804,6 +875,13 @@ function viewSettings() {
       <p class="fine">The book gives this as a variation. When unticked, only Renewal Week is fast-free.</p>
     </fieldset>
 
+    <fieldset class="form-section">
+      <legend class="label">Saints and readings</legend>
+      ${[['gregorian', 'New Calendar'], ['julian', 'Old Calendar']].map(([v, l]) => `
+        <label class="radio"><input type="radio" name="readings-cal" value="${v}"${state.readingsCalendar === v ? ' checked' : ''}> ${l}</label>`).join('')}
+      <p class="fine">Changes only the Saints and readings card on Today, from orthocal.info. The feasts, fasts and calendar in this book stay on the New Calendar.</p>
+    </fieldset>
+
     ${isInstalled() ? '' : `
     <section class="form-section install">
       <h2 class="label">Install on your device</h2>
@@ -833,6 +911,7 @@ function viewSettings() {
     save();
   });
   main.querySelectorAll('input[name="theme"]').forEach((r) => r.addEventListener('change', () => { state.theme = r.value; applyAppearance(); save(); }));
+  main.querySelectorAll('input[name="readings-cal"]').forEach((r) => r.addEventListener('change', () => { state.readingsCalendar = r.value; todayShown = null; save(); }));
   main.querySelector('#eastertide').addEventListener('change', (e) => { state.eastertideFastFree = e.target.checked; save(); });
   const status = main.querySelector('#offline-status');
   status.textContent = navigator.serviceWorker && navigator.serviceWorker.controller ? 'Saved for offline use.' : '';
@@ -844,13 +923,17 @@ applyAppearance();
 route();
 
 // Keep "Now" and the calendar countdown current when the app comes back to the foreground.
+// Today is left alone unless the date or hour has changed, so an open reading stays open.
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   // Re-drawing Today would remove a Spotify player that is playing, so leave it alone then.
-  if (!location.hash.slice(2) && !main.querySelector('iframe.spotify')) viewToday();
+  if (!location.hash.slice(2)) {
+    if (todayKey(new Date()) !== todayShown && !main.querySelector('iframe.spotify')) viewToday(); else retrySaints();
+  }
   const up = document.getElementById('upcoming');
   if (up) up.innerHTML = upcomingHtml();
 });
+window.addEventListener('online', retrySaints);
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));

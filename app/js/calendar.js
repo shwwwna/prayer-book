@@ -82,10 +82,25 @@ export function season(n) {
 
 const inRange = (n, a, b) => n >= a && n <= b;
 
+// The tone (1–8) whose Resurrection hymns are sung on day n if it is a Sunday, else null.
+// The cycle starts at Tone 1 on the Sunday after Pascha and runs until the next one.
+// Null too on Sundays whose own feast replaces those hymns: Palm Sunday, Pascha,
+// Pentecost and the fixed Great Feasts of the Lord.
+export function sundayTone(n) {
+  const { y, m, d, dow } = toParts(n);
+  if (dow !== 0) return null;
+  const off = n - pascha(y);
+  const lordsFeast = [[0, 6], [7, 6], [8, 14], [11, 25]].some(([fm, fd]) => fm === m && fd === d);
+  if (lordsFeast || off === -7 || off === 0 || off === 49) return null;
+  const start = pascha(off >= 7 ? y : y - 1) + 7;
+  return (((n - start) / 7) % 8) + 1;
+}
+
 // Everything the calendar knows about one day.
 //   fast: 'fast' | 'fish' | 'meat' | 'free' | null
 //     fast  — a fast day
-//     fish  — Wednesday/Friday fast on a Great Feast: fish permitted
+//     fish  — a Great Feast on a Wednesday/Friday, or inside a fast period (Annunciation
+//             in Lent, Palm Sunday, Transfiguration, the Entry): fish permitted
 //     meat  — Cheese Week: fasting from meat only
 //     free  — a fast-free week: no Wednesday/Friday fast
 export function dayInfo(n, { eastertideFastFree = false } = {}) {
@@ -123,7 +138,9 @@ export function dayInfo(n, { eastertideFastFree = false } = {}) {
   if (off === 0) {
     fast = null;
   } else if (period) {
-    fast = 'fast';
+    const greatFeast = feasts.some((f) => f.great);
+    fast = greatFeast ? 'fish' : 'fast';
+    if (greatFeast) note = 'A Great Feast within a fast: fish is permitted.';
   } else if (single) {
     fast = 'fast';
   } else if (cheeseWeek) {
@@ -158,7 +175,7 @@ export function upcoming(n, count, opts) {
 }
 
 export function fastLabel(info) {
-  if (info.period) return info.period;
+  if (info.period) return info.fast === 'fish' ? `${info.period} · fish permitted` : info.period;
   if (info.single) return 'Fast day';
   switch (info.fast) {
     case 'fast': return 'Fast day';
