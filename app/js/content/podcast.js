@@ -14,7 +14,7 @@
 
 export const show = {
   title: 'Orthodox Christian Reads',
-  spotify: '', // id from open.spotify.com/show/<id>
+  spotify: '5vIoTWGLxlbGUXL0qBCpzS', // id from open.spotify.com/show/<id>
   podcastAddict: 'https://podcastaddict.com/podcast/orthodox-christian-reads/4305667',
 };
 
@@ -39,5 +39,23 @@ export const episodes = [
     spotify: '73HqI2QD4aIU3hLJOhlPll',
     offices: ['compline'],
     from: 21, to: 4,
+  },
+  {
+    id: 'thanksgiving',
+    title: 'Prayers of Thanksgiving After Holy Communion',
+    spotify: '4DCo4k6kQbbGYXjqjMRXV0',
+    offices: ['after-communion'],
+  },
+  {
+    id: 'jesus-prayer',
+    title: 'St. John Chrysostom and the Jesus Prayer',
+    spotify: '46IxirK6hue6AncVtntLdS',
+    offices: ['saints'],
+  },
+  {
+    id: 'humble-heart',
+    title: 'Reflections of a Humble Heart: A Fifteenth Century Text on the Spiritual Life',
+    spotify: '56KukITfaf5q0B97seqKmR',
+    offices: [],
   },
 ];
