@@ -363,13 +363,13 @@ function seasonalHtml() {
   const nowOffice = officeFor(new Date().getHours());
   return `<div class="seasonal-list">${seasonal.map((p) => {
     const on = season[p.season];
-    // Only link to the office for the current hour.
-    const links = p.offices.filter((o) => o === nowOffice).map((o) => resolveRef(`${o}/${p.unit}`)).filter(Boolean);
+    // Link to every office that carries the prayer, marking the one for the current hour.
+    const links = p.offices.map((o) => ({ o, r: resolveRef(`${o}/${p.unit}`) })).filter((x) => x.r);
     return `
       <div class="seasonal${on ? ' is-now' : ''}">
         <p class="seasonal-t">${inline(p.title)}</p>
         <p class="seasonal-s">${esc(p.label)}${on ? ' · now' : ''}</p>
-        <div class="pills">${links.map((r) => `<a href="${r.href}">${esc(r.where.replace(/ Prayers$/, ''))}</a>`).join('')}</div>
+        <div class="pills">${links.map(({ o, r }) => `<a href="${r.href}"${o === nowOffice ? ' class="is-now"' : ''}>${esc(r.where.replace(/ Prayers$/, ''))}</a>`).join('')}</div>
       </div>`;
   }).join('')}</div>`;
 }
