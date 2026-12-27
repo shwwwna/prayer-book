@@ -467,6 +467,10 @@ function viewConfession() {
     ${jumpList(['confession/ps50', 'confession/manasseh', 'confession/repentance'], { where: false })}
     <h2 class="label">Questions to ask yourself</h2>
     <p class="fine">Open the sets that apply to you; there is no need to go through them all at once. They are compiled from Orthodox guides, reworded for this app. Your priest’s guidance comes first.</p>
+    <div class="q-all">
+      <button type="button" data-qall="open">Expand all</button>
+      <button type="button" data-qall="close">Collapse all</button>
+    </div>
     ${byId['confession-questions'].units.map((u) => (u.group
       ? `<h3 class="q-group">${inline(u.group)}</h3>`
       : `<details class="jump questions"><summary><h4>${inline(u.title)}</h4></summary>${renderBlocks(u.b)}</details>`)).join('')}
@@ -476,6 +480,13 @@ function viewConfession() {
       ${Object.values(sources).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(smart(s.full))}</a></li>`).join('')}
     </ul></details>`;
 }
+
+// Opens or folds every set of questions; Sources is left as it is.
+main.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-qall]');
+  if (!t) return;
+  main.querySelectorAll('.questions:not(.q-sources)').forEach((d) => { d.open = t.dataset.qall === 'open'; });
+});
 
 // ---------------------------------------------------------------- sections
 

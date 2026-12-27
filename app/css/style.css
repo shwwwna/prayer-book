@@ -380,6 +380,8 @@ main {
 .jump a { color: var(--ink); text-decoration: none; }
 .jump.questions { margin-bottom: 0.6rem; }
 .questions h2, .questions h4 { display: inline; margin: 0; font: inherit; font-weight: 600; }
+.q-all { display: flex; gap: 0.6rem; margin: 1rem 0; }
+.q-all button { flex: 1; min-height: 2.75rem; padding: 0.4rem 0.9rem; border: 1px solid var(--rule); border-radius: 8px; background: none; color: var(--red); font-size: 1.125rem; cursor: pointer; }
 .q-group { margin: 1.75rem 0 0.75rem; color: var(--red); font-size: 1.1em; font-weight: 600; }
 .questions .rubric { margin: 0; padding: 0.4rem 0.9rem 0.8rem; max-width: none; text-align: left; }
 .questions .attr { margin: 0; padding: 0.6rem 0.9rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.8em; text-align: left; }
