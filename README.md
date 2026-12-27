@@ -98,7 +98,7 @@ Texts live in `app/js/content/`. Prayers used in several places (Trisagion, Psal
 
 `tones.js` holds the Sunday troparion and kontakion for each of the Eight Tones, from Appendix A of the same book. On Sundays, Today shows the pair for that week's tone, which `calendar.js` calculates, so it works offline. They are left out on Palm Sunday, Pascha, Pentecost and a Great Feast of the Lord.
 
-`confession-questions.js` holds the questions on the Confession tab. They were written for this app, not taken from a prayer book, so have a priest review them before relying on them. `examination.js`, a shorter examination before Communion, is the same.
+`confession-questions.js` holds the questions on the Confession tab: life in the Church, the Ten Commandments, the Nine Beatitudes, the eight passions and the reader's place in life. They are compiled from the Orthodox guides listed in its `sources` (Antiochian, Greek and Ukrainian Orthodox parishes, St. Ignatius Brianchaninov, Archimandrite John Krestiankin and others), reworded and not quoted. Each set names the sources it draws on, and the tab links to them. Have a priest review them before relying on them. `examination.js`, a shorter examination before Communion, was written for this app.
 
 `podcast.js` is not from the book either. It lists the podcast episodes: each has its Spotify episode id, the chapters it is linked from and the hours it shows on Today. To add an episode, paste the id from its link (`open.spotify.com/episode/<id>`). The readings use other translations, so the app still shows the book's text.
 

@@ -1,5 +1,6 @@
 import { sections, byId, plainText, hourLabel } from './content/index.js';
 import { hourPrayers, seasonal, church, situations } from './content/jump.js';
+import { sources } from './content/confession-questions.js';
 import { hapgood } from './content/hapgood.js';
 import { show, episodes } from './content/podcast.js';
 import { tones } from './content/tones.js';
@@ -465,11 +466,15 @@ function viewConfession() {
     <h2 class="label">Prayers before confession</h2>
     ${jumpList(['confession/ps50', 'confession/manasseh', 'confession/repentance'], { where: false })}
     <h2 class="label">Questions to ask yourself</h2>
-    <p class="fine">Take them slowly, and stop where your conscience stops you. Not every question will apply. They were written for this app as an aid; follow your priest’s guidance over them.</p>
-    ${byId['confession-questions'].units.map((u) => `
-      <details class="jump questions"><summary><h3>${inline(u.title)}</h3></summary>${renderBlocks(u.b)}</details>`).join('')}
+    <p class="fine">Open the sets that apply to you; there is no need to go through them all at once. They are compiled from Orthodox guides, reworded for this app. Your priest’s guidance comes first.</p>
+    ${byId['confession-questions'].units.map((u) => (u.group
+      ? `<h3 class="q-group">${inline(u.group)}</h3>`
+      : `<details class="jump questions"><summary><h4>${inline(u.title)}</h4></summary>${renderBlocks(u.b)}</details>`)).join('')}
     <h2 class="label">After confession</h2>
-    ${jumpList(['confession/after'], { where: false })}`;
+    ${jumpList(['confession/after'], { where: false })}
+    <details class="jump questions q-sources"><summary><h2>Sources</h2></summary><ul>
+      ${Object.values(sources).map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(smart(s.full))}</a></li>`).join('')}
+    </ul></details>`;
 }
 
 // ---------------------------------------------------------------- sections

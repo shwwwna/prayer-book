@@ -379,7 +379,12 @@ main {
 .jump li { padding: 0.2rem 0; }
 .jump a { color: var(--ink); text-decoration: none; }
 .jump.questions { margin-bottom: 0.6rem; }
-.questions h3 { display: inline; margin: 0; font: inherit; font-weight: 600; }
+.questions h2, .questions h4 { display: inline; margin: 0; font: inherit; font-weight: 600; }
+.q-group { margin: 1.75rem 0 0.75rem; color: var(--red); font-size: 1.1em; font-weight: 600; }
+.questions .rubric { margin: 0; padding: 0.4rem 0.9rem 0.8rem; max-width: none; text-align: left; }
+.questions .attr { margin: 0; padding: 0.6rem 0.9rem; border-top: 1px solid var(--rule); color: var(--muted); font-size: 0.8em; text-align: left; }
+.q-sources { margin-top: 1.75rem; }
+.q-sources li a { text-decoration: underline; }
 .questions .p { margin: 0; padding: 0.6rem 0.9rem; border-top: 1px solid var(--rule); }
 .jump .jg { margin-top: 0.6rem; font-weight: 600; color: var(--red); }
 
