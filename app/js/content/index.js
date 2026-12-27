@@ -13,6 +13,7 @@ import { childbirth } from './childbirth.js';
 import { travel } from './travel.js';
 import { family } from './family.js';
 import { examination } from './examination.js';
+import { confessionQuestions } from './confession-questions.js';
 
 export { hourLabel };
 
@@ -42,6 +43,7 @@ export const sections = [
   travel,
   family,
   examination,
+  confessionQuestions,
 ];
 
 export const byId = Object.fromEntries(sections.map((s) => [s.id, s]));

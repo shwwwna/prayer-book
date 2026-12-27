@@ -26,7 +26,7 @@ export const seasonal = [
 export const church = [
   ['Before Communion', ['canon', 'before-communion', 'before-communion/immediately', 'saints/ambrose-communion']],
   ['After Communion', ['after-communion', 'after-communion/theotokos', 'after-communion/simeon', 'after-communion/chrysostom', 'after-communion/basil', 'after-communion/gregory', 'after-communion/james']],
-  ['Confession', ['confession/ps50', 'confession/manasseh', 'confession/repentance', 'confession/after']],
+  ['Confession', ['confession-questions', 'confession/ps50', 'confession/manasseh', 'confession/repentance', 'confession/after']],
   ['At the church door', ['needs/entering-church', 'needs/leaving-church']],
 ];
 

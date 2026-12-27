@@ -67,6 +67,7 @@ function route() {
   switch (target) {
     case 'prayers': viewContents(); break;
     case 's': viewSection(parts[1], parts[2]); break;
+    case 'confession': viewConfession(); break;
     case 'calendar': viewCalendar(params); break;
     case 'search': viewSearch(params.get('q') || ''); break;
     case 'names': viewNames(); break;
@@ -452,6 +453,25 @@ main.addEventListener('click', (e) => {
   main.querySelector(sel).focus({ preventScroll: true });
 });
 
+// ---------------------------------------------------------------- confession
+
+// Chapters that belong to the Confession tab.
+const CONFESSION = ['confession', 'confession-questions'];
+
+function viewConfession() {
+  setChrome('confession', 'Confession');
+  main.innerHTML = `
+    <h1 class="cartouche">Confession</h1>
+    <h2 class="label">Prayers before confession</h2>
+    ${jumpList(['confession/ps50', 'confession/manasseh', 'confession/repentance'], { where: false })}
+    <h2 class="label">Questions to ask yourself</h2>
+    <p class="fine">Take them slowly, and stop where your conscience stops you. Not every question will apply. They were written for this app as an aid; follow your priest’s guidance over them.</p>
+    ${byId['confession-questions'].units.map((u) => `
+      <details class="jump questions"><summary><h3>${inline(u.title)}</h3></summary>${renderBlocks(u.b)}</details>`).join('')}
+    <h2 class="label">After confession</h2>
+    ${jumpList(['confession/after'], { where: false })}`;
+}
+
 // ---------------------------------------------------------------- sections
 
 function inRule(s, u, season) {
@@ -517,7 +537,8 @@ function viewSection(id, unitId) {
   let mode = s.rule ? (state.view[id] || 'rule') : 'full';
   if (target && mode === 'rule' && !editing && !inRule(s, target, season)) mode = 'full';
 
-  setChrome('prayers', s.short || s.title, '#/prayers');
+  const tab = CONFESSION.includes(id) ? 'confession' : 'prayers';
+  setChrome(tab, s.short || s.title, `#/${tab}`);
   const ctx = { mode, editing, season, hasGroups: s.units.some((u) => u.group) };
   const idx = sections.indexOf(s);
   const prev = sections[idx - 1];

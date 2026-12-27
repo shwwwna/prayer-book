@@ -2,7 +2,7 @@
 // VERSION and FILES are written by scripts/stamp-sw.mjs (npm run stamp): run it after
 // changing any file, before deploying, so installed copies pick up the change.
 
-const VERSION = 'a44ace001f';
+const VERSION = '8824bbf5f8';
 const CACHE = `prayer-book-${VERSION}`;
 
 const FILES = [
@@ -32,6 +32,7 @@ const FILES = [
   './js/content/akathist.js',
   './js/content/childbirth.js',
   './js/content/communion.js',
+  './js/content/confession-questions.js',
   './js/content/daily.js',
   './js/content/examination.js',
   './js/content/family.js',
