@@ -271,7 +271,7 @@ function listenHtml(ep, { read = false, now = false } = {}) {
       </div>
       <div class="pills">
         <a href="${spotifyUrl(ep)}" target="_blank" rel="noopener">Open in Spotify</a>
-        <a href="${show.podcastAddict}" target="_blank" rel="noopener">Podcast Addict</a>
+        ${show.podcastAddict ? `<a href="${show.podcastAddict}" target="_blank" rel="noopener">Podcast Addict</a>` : ''}
       </div>
       ${chapters.length ? `<p class="listen-read">Read along: ${chapters.map((s) => `<a href="#/s/${s.id}">${esc(s.title)}</a>`).join(', ')}</p>` : ''}
     </div>`;
@@ -286,7 +286,7 @@ function listenViewHtml() {
     <div class="listen-list">${episodes.map((ep) => listenHtml(ep, { read: true, now: current.includes(ep) })).join('')}</div>
     <div class="pills">
       <a href="${show.spotify ? `https://open.spotify.com/show/${show.spotify}` : `https://open.spotify.com/search/${encodeURIComponent(show.title)}`}" target="_blank" rel="noopener">All episodes on Spotify</a>
-      <a href="${show.podcastAddict}" target="_blank" rel="noopener">All episodes on Podcast Addict</a>
+      ${show.podcastAddict ? `<a href="${show.podcastAddict}" target="_blank" rel="noopener">All episodes on Podcast Addict</a>` : ''}
     </div>`;
 }
 

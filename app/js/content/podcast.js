@@ -4,7 +4,7 @@
 //
 // To turn on a player, paste the 22-character id from the episode's Spotify
 // link (open.spotify.com/episode/<id>) into `spotify`. Until then the episode
-// shows links that open Spotify and Podcast Addict instead.
+// shows a link that opens Spotify instead.
 //
 // `offices`: the chapters the episode is linked from (ids as in index.js).
 // `from`/`to`: the hours it shows on Today, on a 24-hour clock; it may wrap
@@ -15,7 +15,9 @@
 export const show = {
   title: 'Orthodox Christian Reads',
   spotify: '5vIoTWGLxlbGUXL0qBCpzS', // id from open.spotify.com/show/<id>
-  podcastAddict: 'https://podcastaddict.com/podcast/orthodox-christian-reads/4305667',
+  // The show's old Podcast Addict page (id 4305667) is gone. Paste a new page address
+  // here and the Podcast Addict links come back.
+  podcastAddict: '',
 };
 
 export const episodes = [
